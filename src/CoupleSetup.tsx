@@ -24,7 +24,13 @@ export function coupleDraftError(draft: CoupleDraft, myEmail: string): string | 
 }
 
 /** Primeiro acesso: quem entrou cadastra o próprio nome e, se usar em casal, o da outra pessoa. */
-export default function CoupleSetup({ myEmail, suggestedName, themeToggle, onSave, onSignOut }: {
+export default function CoupleSetup({
+  myEmail,
+  suggestedName,
+  themeToggle,
+  onSave,
+  onSignOut,
+}: {
   myEmail: string
   suggestedName: string
   themeToggle: ReactNode
@@ -61,14 +67,27 @@ export default function CoupleSetup({ myEmail, suggestedName, themeToggle, onSav
             <small>Finanças pessoais ou em casal</small>
           </span>
         </h1>
-        <p className="muted">Antes de começar, diga quem usa o painel. Se for só você, deixe a outra pessoa em branco. Dá para mudar depois em Ajustes.</p>
+        <p className="muted">
+          Antes de começar, diga quem usa o painel. Se for só você, deixe a outra pessoa em branco. Dá para mudar depois em Ajustes.
+        </p>
         <label>
           Seu nome
-          <input value={draft.myName} onChange={(e) => field('myName')(e.target.value)} placeholder="Ex.: Bruno" maxLength={NAME_MAX_CHARS} autoFocus />
+          <input
+            value={draft.myName}
+            onChange={(e) => field('myName')(e.target.value)}
+            placeholder="Ex.: Bruno"
+            maxLength={NAME_MAX_CHARS}
+            autoFocus
+          />
         </label>
         <label>
           Nome da outra pessoa (opcional)
-          <input value={draft.partnerName} onChange={(e) => field('partnerName')(e.target.value)} placeholder="Ex.: Ana" maxLength={NAME_MAX_CHARS} />
+          <input
+            value={draft.partnerName}
+            onChange={(e) => field('partnerName')(e.target.value)}
+            placeholder="Ex.: Ana"
+            maxLength={NAME_MAX_CHARS}
+          />
         </label>
         <label>
           E-mail Google da outra pessoa (opcional)
@@ -81,9 +100,19 @@ export default function CoupleSetup({ myEmail, suggestedName, themeToggle, onSav
           />
           <small className="muted">Com o e-mail, a outra pessoa também entra e vê o mesmo painel.</small>
         </label>
-        {error && <p className="neg" role="alert">{error}</p>}
-        <button className="btn primary" disabled={isSaving}>{isSaving ? 'Salvando…' : 'Começar'}</button>
-        {onSignOut && <button type="button" className="btn ghost" onClick={onSignOut}>Entrar com outra conta</button>}
+        {error && (
+          <p className="neg" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn primary" disabled={isSaving}>
+          {isSaving ? 'Salvando…' : 'Começar'}
+        </button>
+        {onSignOut && (
+          <button type="button" className="btn ghost" onClick={onSignOut}>
+            Entrar com outra conta
+          </button>
+        )}
       </form>
     </div>
   )

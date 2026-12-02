@@ -23,7 +23,9 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', LOGIN_REDIRECT)
   if (url.pathname !== '/callback') return res.writeHead(404).end()
   const code = url.searchParams.get('code')
-  const result = code ? await supabase.auth.exchangeCodeForSession(code) : { error: { message: url.searchParams.get('error_description') ?? 'sem código' } }
+  const result = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : { error: { message: url.searchParams.get('error_description') ?? 'sem código' } }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
   // a página mostra só texto fixo: o detalhe do erro vem da URL e fica apenas no terminal
   if (result.error) {
@@ -40,5 +42,7 @@ const server = createServer(async (req, res) => {
 server.listen(LOGIN_PORT, '127.0.0.1', () => {
   console.log('Abrindo o navegador para entrar com o Google...')
   console.log(`Se não abrir, acesse: ${data.url}`)
-  spawn('xdg-open', [data.url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
+  spawn('xdg-open', [data.url], { stdio: 'ignore', detached: true })
+    .on('error', () => {})
+    .unref()
 })

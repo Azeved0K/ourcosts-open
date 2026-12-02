@@ -1,4 +1,14 @@
-import { accountBalance, isPending, latestBalance, movementsSince, SETTLE_PREFIX, summarize, todayDate, touchesAccount, type Filter } from './lib'
+import {
+  accountBalance,
+  isPending,
+  latestBalance,
+  movementsSince,
+  SETTLE_PREFIX,
+  summarize,
+  todayDate,
+  touchesAccount,
+  type Filter,
+} from './lib'
 import type { Data, Transaction } from './types'
 
 export interface Forecast {
@@ -19,8 +29,13 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** Gasto do dia a dia: saiu da conta, já pago, sem repetir e sem ser fixo; o acerto da casa é repasse, não ritmo. */
 const isVariableSpend = (t: Transaction, today: string) =>
-  t.direction === 'out' && touchesAccount(t) && !isPending(t, today) && t.date <= today &&
-  !t.is_fixed && t.series_id == null && !t.description.startsWith(SETTLE_PREFIX)
+  t.direction === 'out' &&
+  touchesAccount(t) &&
+  !isPending(t, today) &&
+  t.date <= today &&
+  !t.is_fixed &&
+  t.series_id == null &&
+  !t.description.startsWith(SETTLE_PREFIX)
 
 /** Quanto deve sobrar na conta no fim do mês atual; null fora do mês atual ou sem saldo informado. */
 export function monthForecast(data: Data, month: string, filter: Filter): Forecast | null {

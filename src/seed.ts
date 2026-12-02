@@ -22,7 +22,14 @@ const rows: Row[] = [
   { person: 'p1', kind: 'expense', name: 'Financiamento 1', due: 5, paidNov: true, v: [290, 285.5, 285.5, 285.5, 285.5, 285.5] },
   { person: 'p1', kind: 'expense', name: 'Fatura cartão Renner', due: 5, paidNov: true, v: [760, 640.5, 480.3, 390, 350, 350] },
   { person: 'p1', kind: 'expense', name: 'Conserto do carro (à vista)', due: 6, paidNov: true, v: [300, _, _, _, _, _] },
-  { person: 'p1', kind: 'expense', name: 'Conserto do carro (2x 150 PicPay, reservado no cofrinho)', due: 10, paidNov: true, v: [300, _, _, _, _, _] },
+  {
+    person: 'p1',
+    kind: 'expense',
+    name: 'Conserto do carro (2x 150 PicPay, reservado no cofrinho)',
+    due: 10,
+    paidNov: true,
+    v: [300, _, _, _, _, _],
+  },
   { person: 'p1', kind: 'expense', name: 'Barbeiro', due: 6, paidNov: true, v: [50, 50, _, _, _, _] },
   { person: 'p1', kind: 'expense', name: 'Lanche da academia', due: 6, paidNov: true, v: [30, _, _, _, _, _] },
   { person: 'p1', kind: 'expense', name: 'Presente de aniversário', due: 6, paidNov: true, v: [80, _, _, _, _, _] },
@@ -77,10 +84,22 @@ function dateOf(row: Row, month: string): string {
 
 /** Cartões de exemplo e a linha que guarda a fatura de cada um. */
 const CARDS: { card: Omit<Card, 'id'>; invoiceRow: string | null }[] = [
-  { card: { person: 'p1', name: 'Itaú', style: 'lime', closing_day: null, due_day: 8, credit_limit: null, sort: 0 }, invoiceRow: 'Fatura cartão Itaú' },
-  { card: { person: 'p1', name: 'Renner', style: 'forest', closing_day: null, due_day: 5, credit_limit: null, sort: 1 }, invoiceRow: 'Fatura cartão Renner' },
-  { card: { person: 'p1', name: 'PicPay', style: 'graphite', closing_day: null, due_day: null, credit_limit: null, sort: 2 }, invoiceRow: null },
-  { card: { person: 'p2', name: 'Nubank', style: 'purple', closing_day: null, due_day: 11, credit_limit: null, sort: 3 }, invoiceRow: 'Fatura' },
+  {
+    card: { person: 'p1', name: 'Itaú', style: 'lime', closing_day: null, due_day: 8, credit_limit: null, sort: 0 },
+    invoiceRow: 'Fatura cartão Itaú',
+  },
+  {
+    card: { person: 'p1', name: 'Renner', style: 'forest', closing_day: null, due_day: 5, credit_limit: null, sort: 1 },
+    invoiceRow: 'Fatura cartão Renner',
+  },
+  {
+    card: { person: 'p1', name: 'PicPay', style: 'graphite', closing_day: null, due_day: null, credit_limit: null, sort: 2 },
+    invoiceRow: null,
+  },
+  {
+    card: { person: 'p2', name: 'Nubank', style: 'purple', closing_day: null, due_day: 11, credit_limit: null, sort: 3 },
+    invoiceRow: 'Fatura',
+  },
 ]
 
 export function buildSeed(): {
@@ -131,9 +150,7 @@ export function buildSeed(): {
       })
     })
   })
-  const balances: Balance[] = [
-    { id: crypto.randomUUID(), person: 'p1', amount: 580.4, created_at: '2026-11-11T12:00:00Z' },
-  ]
+  const balances: Balance[] = [{ id: crypto.randomUUID(), person: 'p1', amount: 580.4, created_at: '2026-11-11T12:00:00Z' }]
   const houseBills: HouseBill[] = []
   const houseAmounts: HouseAmount[] = []
   house.forEach((h, i) => {

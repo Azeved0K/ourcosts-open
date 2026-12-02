@@ -132,7 +132,7 @@ export function InterestsPage({ data, me, actions, addRequest }: { data: Data; m
     e.preventDefault()
     const url = normalizeUrl(form.url)
     if (form.url.trim() && !url) return setError('Link inválido. Use um endereço que comece com http ou https.')
-    const name = (form.name.trim() || (url ? nameFromUrl(url) ?? '' : '')).slice(0, MAX_NAME_CHARS)
+    const name = (form.name.trim() || (url ? (nameFromUrl(url) ?? '') : '')).slice(0, MAX_NAME_CHARS)
     if (!name) return setError('Diga o que você quer comprar. Ex.: Aspirador de pó')
     const price = form.price.trim() ? parseMoney(form.price) : null
     if (form.price.trim() && (price == null || price < 0)) return setError('Preço inválido. Exemplo: 899,90')
@@ -189,14 +189,26 @@ export function InterestsPage({ data, me, actions, addRequest }: { data: Data; m
           </label>
           <label className="interest-field">
             Nome
-            <input value={form.name} maxLength={MAX_NAME_CHARS} placeholder="Preenchido pelo link" onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input
+              value={form.name}
+              maxLength={MAX_NAME_CHARS}
+              placeholder="Preenchido pelo link"
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
           </label>
           <label className="interest-field price">
             Preço
-            <input inputMode="decimal" value={form.price} placeholder="R$ 0,00" onChange={(e) => setForm({ ...form, price: e.target.value })} />
+            <input
+              inputMode="decimal"
+              value={form.price}
+              placeholder="R$ 0,00"
+              onChange={(e) => setForm({ ...form, price: e.target.value })}
+            />
           </label>
           <div className="interest-form-actions">
-            <button type="submit" className="btn primary">{editingId ? 'Salvar' : 'Adicionar'}</button>
+            <button type="submit" className="btn primary">
+              {editingId ? 'Salvar' : 'Adicionar'}
+            </button>
             {editingId && (
               <button type="button" className="btn ghost" onClick={reset}>
                 Cancelar
@@ -250,7 +262,8 @@ export function InterestsPage({ data, me, actions, addRequest }: { data: Data; m
                   <button className="btn interest-buy" onClick={() => setBuying(item)}>
                     Comprar
                   </button>
-                  {item.price != null && item.price > 0 &&
+                  {item.price != null &&
+                    item.price > 0 &&
                     (data.goals.some((g) => sameGoalName(g.name, item.name)) ? (
                       <button className="btn interest-view" disabled aria-label={`${item.name} já virou meta`}>
                         <Icon name="target" /> Já virou meta
@@ -261,7 +274,13 @@ export function InterestsPage({ data, me, actions, addRequest }: { data: Data; m
                       </button>
                     ))}
                   {url && (
-                    <a className="btn interest-view" href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ver ${item.name} na loja`}>
+                    <a
+                      className="btn interest-view"
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Ver ${item.name} na loja`}
+                    >
                       <Icon name="eye" /> Ver
                     </a>
                   )}

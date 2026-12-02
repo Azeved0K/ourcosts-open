@@ -105,7 +105,10 @@ export function parseProposal(raw: string, categories: string[]): MovementPropos
 
   const method = PROPOSAL_METHODS.find((m) => m === fields.method) ?? 'debito'
   const category = categories.find((c) => c === fields.category) ?? 'Outros'
-  const date = typeof fields.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fields.date) && !Number.isNaN(Date.parse(fields.date)) ? fields.date : today()
+  const date =
+    typeof fields.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fields.date) && !Number.isNaN(Date.parse(fields.date))
+      ? fields.date
+      : today()
 
   return { description, amount, direction: fields.direction === 'in' ? 'in' : 'out', method, category, date }
 }
@@ -232,7 +235,9 @@ export function useAssistant(isActive: boolean) {
   }, [])
 
   const refreshConversations = useCallback(() => {
-    listConversations().then(setConversations).catch((e: unknown) => fail(e, SAVE_ERROR))
+    listConversations()
+      .then(setConversations)
+      .catch((e: unknown) => fail(e, SAVE_ERROR))
   }, [fail])
 
   const hasLoaded = useRef(false)
@@ -258,7 +263,9 @@ export function useAssistant(isActive: boolean) {
       const first = history.current.find((m) => m.role === 'user')
       if (!id || !first) return Promise.resolve()
       const conversation: Conversation = { id, title: first.content.slice(0, MAX_TITLE_CHARS), updated_at: new Date().toISOString() }
-      return saveMessages(conversation, saved).then(refreshConversations).catch((e: unknown) => fail(e, SAVE_ERROR))
+      return saveMessages(conversation, saved)
+        .then(refreshConversations)
+        .catch((e: unknown) => fail(e, SAVE_ERROR))
     },
     [fail, refreshConversations],
   )
@@ -269,9 +276,17 @@ export function useAssistant(isActive: boolean) {
       const names = attachments.map((a) => a.name)
       const shown = names.length > 0 ? `${question}\n[Anexo: ${names.join(', ')}]` : question
       const asked: ChatMessage = { id: crypto.randomUUID(), role: 'user', content: shown, createdAt: now }
-      const extractedText = attachments.map((a) => a.text).filter(Boolean).join('\n\n')
+      const extractedText = attachments
+        .map((a) => a.text)
+        .filter(Boolean)
+        .join('\n\n')
       const images = attachments.flatMap((a) => a.images)
-      const reply: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: '', createdAt: new Date(Date.now() + 1).toISOString() }
+      const reply: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        content: '',
+        createdAt: new Date(Date.now() + 1).toISOString(),
+      }
       const outgoing = [...history.current, asked]
         .map((m) => ({ role: m.role, content: textForModel(m).slice(0, MAX_MESSAGE_CHARS) }))
         .filter((m) => m.content)
@@ -305,7 +320,8 @@ export function useAssistant(isActive: boolean) {
         })
 
         const answered = history.current.some((m) => m.id === reply.id && stripThinking(m.content))
-        if (!answered && !calls.some((c) => c.name === REGISTER_TOOL || c.name === BALANCE_TOOL) && !abort.signal.aborted) setError(EMPTY_REPLY_ERROR)
+        if (!answered && !calls.some((c) => c.name === REGISTER_TOOL || c.name === BALANCE_TOOL) && !abort.signal.aborted)
+          setError(EMPTY_REPLY_ERROR)
 
         const balanceCall = calls.find((c) => c.name === BALANCE_TOOL)
         if (balanceCall) {
@@ -313,7 +329,9 @@ export function useAssistant(isActive: boolean) {
           update(
             history.current.map((m) => {
               if (m.id !== reply.id) return m
-              return draft ? { ...m, proposal: { kind: 'balance', draft, status: 'pending' } } : { ...m, content: m.content || 'Não entendi o valor do saldo. Diga quanto tem agora.' }
+              return draft
+                ? { ...m, proposal: { kind: 'balance', draft, status: 'pending' } }
+                : { ...m, content: m.content || 'Não entendi o valor do saldo. Diga quanto tem agora.' }
             }),
           )
         }
@@ -324,7 +342,9 @@ export function useAssistant(isActive: boolean) {
           update(
             history.current.map((m) => {
               if (m.id !== reply.id) return m
-              return draft ? { ...m, proposal: { draft, status: 'pending' } } : { ...m, content: m.content || 'Não consegui montar o lançamento. Descreva de novo, com valor e forma de pagamento.' }
+              return draft
+                ? { ...m, proposal: { draft, status: 'pending' } }
+                : { ...m, content: m.content || 'Não consegui montar o lançamento. Descreva de novo, com valor e forma de pagamento.' }
             }),
           )
         }
@@ -384,7 +404,12 @@ export function useAssistant(isActive: boolean) {
       const proposal = changed.find((m) => m.id === messageId)?.proposal
       const note: ChatMessage | null =
         status === 'saved' && proposal
-          ? { id: crypto.randomUUID(), role: 'assistant', content: proposal.kind === 'balance' ? savedBalanceNote(proposal.draft) : savedNote(proposal.draft), createdAt: new Date().toISOString() }
+          ? {
+              id: crypto.randomUUID(),
+              role: 'assistant',
+              content: proposal.kind === 'balance' ? savedBalanceNote(proposal.draft) : savedNote(proposal.draft),
+              createdAt: new Date().toISOString(),
+            }
           : null
       update(note ? [...changed, note] : changed)
       return persist(changed.filter((m) => m.id === messageId).concat(note ?? []))
@@ -392,7 +417,22 @@ export function useAssistant(isActive: boolean) {
     [update, persist],
   )
 
-  return { messages, conversations, conversationId, isStreaming, error, models, model, setModel, send, stop, clear, select, remove, resolveProposal }
+  return {
+    messages,
+    conversations,
+    conversationId,
+    isStreaming,
+    error,
+    models,
+    model,
+    setModel,
+    send,
+    stop,
+    clear,
+    select,
+    remove,
+    resolveProposal,
+  }
 }
 
 export type AssistantChat = ReturnType<typeof useAssistant>

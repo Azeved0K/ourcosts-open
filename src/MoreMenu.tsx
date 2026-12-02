@@ -27,7 +27,13 @@ export default function MoreMenu({ label, items }: { label: string; items: MoreM
 
   return (
     <div className="more-menu" ref={box}>
-      <button className="more-menu-button" aria-label={label} aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+      <button
+        className="more-menu-button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
         <Icon name="more" size={18} />
       </button>
       {isOpen && (

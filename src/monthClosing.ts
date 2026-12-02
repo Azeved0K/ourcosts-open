@@ -88,7 +88,9 @@ export function reviewQuestion(review: MonthReview, whose: string): string {
     parts.push(`as categorias que mais cresceram foram ${review.grown.map((c) => `${c.category} (+${money(c.growth)})`).join(', ')}`)
   }
   if (review.overBudgets.length > 0) {
-    parts.push(`estouraram os tetos de ${review.overBudgets.map((b) => `${b.category} (${money(b.spent)} de ${money(b.amount)})`).join(', ')}`)
+    parts.push(
+      `estouraram os tetos de ${review.overBudgets.map((b) => `${b.category} (${money(b.spent)} de ${money(b.amount)})`).join(', ')}`,
+    )
   }
   parts.push(`entrou ${money(review.goalsTotal)} nas metas`)
   return `Me ajude a analisar o fechamento de ${label} ${whose}: ${parts.join('; ')}. O que chama atenção e o que posso ajustar no próximo mês?`

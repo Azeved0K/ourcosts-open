@@ -1,11 +1,6 @@
 // Contas da aba Casa pelo MCP: acha a conta pelo nome e monta a linha de house_amounts do mês.
 
-const plain = (text) =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim()
+const plain = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 /** Conta cujo nome bate com `name` (igual vence parcial, sem acento e sem caixa); erro claro quando não acha ou acha várias. */
 export function findHouseBill(bills, name) {

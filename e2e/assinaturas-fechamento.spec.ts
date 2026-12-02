@@ -62,9 +62,33 @@ const transactions: Transaction[] = [
   tx({ date: '2026-11-15', description: 'Spotify', amount: 21.9, category: 'Assinaturas', person: 'p2' }),
   // não são assinatura: compra de valor parecido num mês só, parcela e valor que variou mais de 15%
   tx({ date: '2026-10-20', description: 'Fone bluetooth', amount: 55, category: 'Compras' }),
-  tx({ date: '2026-09-08', description: 'Celular Samsung', amount: 400, category: 'Compras', method: 'credito', installment_no: 1, installment_total: 10 }),
-  tx({ date: '2026-10-08', description: 'Celular Samsung', amount: 400, category: 'Compras', method: 'credito', installment_no: 2, installment_total: 10 }),
-  tx({ date: '2026-11-08', description: 'Celular Samsung', amount: 400, category: 'Compras', method: 'credito', installment_no: 3, installment_total: 10 }),
+  tx({
+    date: '2026-09-08',
+    description: 'Celular Samsung',
+    amount: 400,
+    category: 'Compras',
+    method: 'credito',
+    installment_no: 1,
+    installment_total: 10,
+  }),
+  tx({
+    date: '2026-10-08',
+    description: 'Celular Samsung',
+    amount: 400,
+    category: 'Compras',
+    method: 'credito',
+    installment_no: 2,
+    installment_total: 10,
+  }),
+  tx({
+    date: '2026-11-08',
+    description: 'Celular Samsung',
+    amount: 400,
+    category: 'Compras',
+    method: 'credito',
+    installment_no: 3,
+    installment_total: 10,
+  }),
   tx({ date: '2026-09-02', description: 'Academia Smart', amount: 100, category: 'Outros' }),
   tx({ date: '2026-10-02', description: 'Academia Smart', amount: 130, category: 'Outros' }),
   tx({ date: '2026-11-02', description: 'Academia Smart', amount: 100, category: 'Outros' }),
@@ -153,11 +177,14 @@ test('acerto da casa em dois meses com valores parecidos não aparece como assin
     tx({ date: '2026-11-11', description: 'Acerto da casa para Ana', amount: 200, category: 'Casa' }),
     tx({ date: '2026-11-11', description: 'Acerto da casa de Bruno', amount: 200, category: 'Casa', direction: 'in', person: 'p2' }),
   ]
-  await page.evaluate(([key, extra]) => {
-    const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
-    saved.transactions = [...saved.transactions, ...JSON.parse(extra)]
-    localStorage.setItem(key, JSON.stringify(saved))
-  }, [DEMO_KEY, JSON.stringify(settles)])
+  await page.evaluate(
+    ([key, extra]) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
+      saved.transactions = [...saved.transactions, ...JSON.parse(extra)]
+      localStorage.setItem(key, JSON.stringify(saved))
+    },
+    [DEMO_KEY, JSON.stringify(settles)],
+  )
   await page.reload()
   await openOverview(page)
 
@@ -175,11 +202,14 @@ test('mercado e posto repetidos com valor parecido não aparecem como assinatura
     tx({ date: '2026-10-06', description: 'POSTO CENTRAL', amount: 80, category: 'Combustível' }),
     tx({ date: '2026-11-06', description: 'POSTO CENTRAL', amount: 80, category: 'Combustível' }),
   ]
-  await page.evaluate(([key, extra]) => {
-    const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
-    saved.transactions = [...saved.transactions, ...JSON.parse(extra)]
-    localStorage.setItem(key, JSON.stringify(saved))
-  }, [DEMO_KEY, JSON.stringify(everyday)])
+  await page.evaluate(
+    ([key, extra]) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
+      saved.transactions = [...saved.transactions, ...JSON.parse(extra)]
+      localStorage.setItem(key, JSON.stringify(saved))
+    },
+    [DEMO_KEY, JSON.stringify(everyday)],
+  )
   await page.reload()
   await openOverview(page)
 

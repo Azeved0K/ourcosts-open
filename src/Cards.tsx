@@ -29,14 +29,18 @@ export function invoice(data: Data, card: Card, month: string) {
 export function freeLimit(data: Data, card: Card): number | null {
   if (card.credit_limit == null) return null
   const now = currentMonth()
-  const open = data.cardInvoices
-    .filter((a) => a.card_id === card.id && a.month >= now && !a.paid)
-    .reduce((t, a) => t + a.amount, 0)
+  const open = data.cardInvoices.filter((a) => a.card_id === card.id && a.month >= now && !a.paid).reduce((t, a) => t + a.amount, 0)
   return card.credit_limit - open
 }
 
 function Chip() {
-  return <span className="cc-chip" aria-hidden="true"><i /><i /><i /></span>
+  return (
+    <span className="cc-chip" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  )
 }
 
 export function CardFace({ card, data, month, owner }: { card: Card; data: Data; month: string; owner?: string }) {
@@ -52,7 +56,16 @@ export function CardFace({ card, data, month, owner }: { card: Card; data: Data;
       <div className="cc-mid">
         <Chip />
         <span className="cc-brand">{card.name.toUpperCase()}</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
           <path d="M8.5 7.5a6 6 0 0 1 0 9M12 5a9.5 9.5 0 0 1 0 14M15.5 2.5a13 13 0 0 1 0 19" />
         </svg>
       </div>
@@ -97,7 +110,13 @@ function closingDate(card: Card, month: string): string | null {
 const lower = (m: string) => monthName(m).toLowerCase()
 
 /** Aba Cartões: resumo das faturas no topo e, em cada cartão, a fatura do mês escolhido em destaque. */
-export function CardsPage({ data, cards, month, onEdit, invoices }: {
+export function CardsPage({
+  data,
+  cards,
+  month,
+  onEdit,
+  invoices,
+}: {
   data: Data
   cards: Card[]
   month: string
@@ -141,15 +160,21 @@ export function CardsPage({ data, cards, month, onEdit, invoices }: {
         </div>
         <div>
           <p className="ov-label">A pagar em {lower(next)}</p>
-          <div className="cards-summary-value"><strong>{money(nextTotal)}</strong></div>
+          <div className="cards-summary-value">
+            <strong>{money(nextTotal)}</strong>
+          </div>
         </div>
         {limits.length > 0 && (
           <div>
             <p className="ov-label">Limite livre somado</p>
-            <div className="cards-summary-value"><strong className={freeTotal < 0 ? 'neg' : ''}>{money(freeTotal)}</strong></div>
+            <div className="cards-summary-value">
+              <strong className={freeTotal < 0 ? 'neg' : ''}>{money(freeTotal)}</strong>
+            </div>
           </div>
         )}
-        <button className="btn cards-new" onClick={() => onEdit(null)}><Icon name="plus" /> Novo cartão</button>
+        <button className="btn cards-new" onClick={() => onEdit(null)}>
+          <Icon name="plus" /> Novo cartão
+        </button>
       </section>
 
       {cards.length === 0 && <section className="card muted">Nenhum cartão cadastrado ainda.</section>}
@@ -178,7 +203,13 @@ export function CardsPage({ data, cards, month, onEdit, invoices }: {
 }
 
 /** Um cartão: a fatura do mês escolhido em destaque, paga ou não, e as próximas. */
-function CardPanel({ card, data, month, invoices, onEdit }: {
+function CardPanel({
+  card,
+  data,
+  month,
+  invoices,
+  onEdit,
+}: {
   card: Card
   data: Data
   month: string
@@ -210,12 +241,17 @@ function CardPanel({ card, data, month, invoices, onEdit }: {
 
       <div className={`invoice-now ${focusInvoice.paid ? 'paid' : ''}`}>
         <div className="invoice-now-head">
-          <span>Fatura de {lower(focus)}{card.due_day ? ` · vence ${dd(card.due_day)}/${focus.slice(5)}` : ''}</span>
+          <span>
+            Fatura de {lower(focus)}
+            {card.due_day ? ` · vence ${dd(card.due_day)}/${focus.slice(5)}` : ''}
+          </span>
           {closes && <span className="pill">{isClosed ? 'Fechada' : 'Aberta'}</span>}
         </div>
         <label className="invoice-now-value">
           <span className="sr-only">Valor da fatura de {lower(focus)} (R$)</span>
-          <span className="cur" aria-hidden="true">R$</span>
+          <span className="cur" aria-hidden="true">
+            R$
+          </span>
           <Cell value={focusInvoice.amount ?? undefined} onCommit={(v) => invoices.setAmount(card.id, focus, v)} />
         </label>
       </div>
@@ -228,7 +264,9 @@ function CardPanel({ card, data, month, invoices, onEdit }: {
               <span>{monthShort(m)}</span>
               <label className="invoice-next-value">
                 <span className="sr-only">Fatura de {lower(m)} (R$)</span>
-                <span className="cur" aria-hidden="true">R$</span>
+                <span className="cur" aria-hidden="true">
+                  R$
+                </span>
                 <Cell value={invoice(data, card, m).amount ?? undefined} onCommit={(v) => invoices.setAmount(card.id, m, v)} />
               </label>
             </li>
@@ -240,8 +278,12 @@ function CardPanel({ card, data, month, invoices, onEdit }: {
         <button className="btn primary" disabled={focusInvoice.amount == null} onClick={() => invoices.togglePaid(card.id, focus)}>
           {focusInvoice.paid ? 'Desmarcar paga' : 'Marcar paga'}
         </button>
-        <button className="btn" onClick={() => setIsPurchasesOpen(true)}>Ver movimentações</button>
-        <button className="linkish card-edit" onClick={onEdit}>Editar cartão</button>
+        <button className="btn" onClick={() => setIsPurchasesOpen(true)}>
+          Ver movimentações
+        </button>
+        <button className="linkish card-edit" onClick={onEdit}>
+          Editar cartão
+        </button>
       </div>
       {isPurchasesOpen && <CardPurchasesModal card={card} data={data} month={focus} onClose={() => setIsPurchasesOpen(false)} />}
     </section>
@@ -282,7 +324,8 @@ function CardPurchasesModal({ card, data, month, onClose }: { card: Card; data: 
                   <span>
                     {p.description}
                     <small className="muted">
-                      {' '}· {p.date.slice(8, 10)}/{p.date.slice(5, 7)} · {p.category}
+                      {' '}
+                      · {p.date.slice(8, 10)}/{p.date.slice(5, 7)} · {p.category}
                       {p.installment_total != null && ` · parcela ${p.installment_no}/${p.installment_total}`}
                     </small>
                   </span>
@@ -297,14 +340,24 @@ function CardPurchasesModal({ card, data, month, onClose }: { card: Card; data: 
         )}
         <div className="modal-foot">
           <span className="grow" />
-          <button type="button" className="btn primary" onClick={onClose} autoFocus>Fechar</button>
+          <button type="button" className="btn primary" onClick={onClose} autoFocus>
+            Fechar
+          </button>
         </div>
       </div>
     </div>
   )
 }
 
-export function CardModal({ card, data, people, defaultPerson, onSave, onDelete, onClose }: {
+export function CardModal({
+  card,
+  data,
+  people,
+  defaultPerson,
+  onSave,
+  onDelete,
+  onClose,
+}: {
   card: Card | null
   data: Data
   people: Person[]
@@ -336,14 +389,14 @@ export function CardModal({ card, data, people, defaultPerson, onSave, onDelete,
     if (Number.isNaN(c) || Number.isNaN(d)) return setError('Os dias precisam estar entre 1 e 31.')
     if (limit.trim() && l == null) return setError('Limite inválido. Exemplo: 5.000,00')
     onSave({
-        id: card?.id ?? crypto.randomUUID(),
-        sort: card?.sort ?? data.cards.length,
-        name: name.trim(),
-        person,
-        style,
-        closing_day: c,
-        due_day: d,
-        credit_limit: l,
+      id: card?.id ?? crypto.randomUUID(),
+      sort: card?.sort ?? data.cards.length,
+      name: name.trim(),
+      person,
+      style,
+      closing_day: c,
+      due_day: d,
+      credit_limit: l,
     })
   }
 
@@ -353,7 +406,15 @@ export function CardModal({ card, data, people, defaultPerson, onSave, onDelete,
         <h2>{card ? 'Editar cartão' : 'Novo cartão'}</h2>
         <div className="cc-preview">
           <CardFace
-            card={{ ...(card ?? { id: 'x', sort: 0, credit_limit: null, closing_day: null }), name: name || 'Cartão', person, style, due_day: day(due) || null } as Card}
+            card={
+              {
+                ...(card ?? { id: 'x', sort: 0, credit_limit: null, closing_day: null }),
+                name: name || 'Cartão',
+                person,
+                style,
+                due_day: day(due) || null,
+              } as Card
+            }
             data={data}
             month={currentMonth()}
           />
@@ -366,7 +427,11 @@ export function CardModal({ card, data, people, defaultPerson, onSave, onDelete,
           <label>
             De quem
             <select value={person} onChange={(e) => setPerson(e.target.value)}>
-              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -397,15 +462,25 @@ export function CardModal({ card, data, people, defaultPerson, onSave, onDelete,
             <input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="Ex.: 5.000,00" />
           </label>
         </div>
-        {error && <p className="neg" role="alert">{error}</p>}
+        {error && (
+          <p className="neg" role="alert">
+            {error}
+          </p>
+        )}
         <div className="modal-foot">
           {card && (
-            <button type="button" className="btn danger" onClick={() => confirm(`Excluir o cartão ${card.name}? A despesa da fatura continua.`) && onDelete(card.id)}>
+            <button
+              type="button"
+              className="btn danger"
+              onClick={() => confirm(`Excluir o cartão ${card.name}? A despesa da fatura continua.`) && onDelete(card.id)}
+            >
               Excluir
             </button>
           )}
           <span className="grow" />
-          <button type="button" className="btn ghost" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
           <button className="btn primary">Salvar</button>
         </div>
       </form>

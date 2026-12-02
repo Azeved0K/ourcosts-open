@@ -36,7 +36,8 @@ const ERRORS: Record<string, string> = {
   'audio-capture': 'Não encontrei um microfone.',
   network: 'O serviço de voz do navegador está sem conexão.',
 }
-const SWITCHED_TO_RECORDING = 'O reconhecimento de voz do navegador falhou. Toque no microfone de novo: vou gravar e transcrever pelo servidor.'
+const SWITCHED_TO_RECORDING =
+  'O reconhecimento de voz do navegador falhou. Toque no microfone de novo: vou gravar e transcrever pelo servidor.'
 const TRANSCRIBE_ERROR = 'Não foi possível transcrever o áudio. Tente de novo.'
 
 // 32 kbps de Opus cabem folgados no limite de 4 MB da rota em 2 minutos

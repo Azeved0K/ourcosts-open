@@ -18,6 +18,14 @@ export default defineConfig({
     command: 'npx vite --mode e2e --port 5190 --strictPort',
     url: 'http://localhost:5190',
     reuseExistingServer: false,
-    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', NVIDIA_API_KEY: 'chave-de-teste', GROQ_API_KEY: 'chave-de-teste', PLUGGY_CLIENT_ID: '', PLUGGY_CLIENT_SECRET: '', PLUGGY_ITEM_IDS: '' },
+    env: {
+      VITE_SUPABASE_URL: '',
+      VITE_SUPABASE_ANON_KEY: '',
+      NVIDIA_API_KEY: 'chave-de-teste',
+      GROQ_API_KEY: 'chave-de-teste',
+      PLUGGY_CLIENT_ID: '',
+      PLUGGY_CLIENT_SECRET: '',
+      PLUGGY_ITEM_IDS: '',
+    },
   },
 })

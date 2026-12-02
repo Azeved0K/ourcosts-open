@@ -17,10 +17,7 @@ export const HOUSE_CATEGORY = 'Casa'
 
 /** Saída que conta como gasto: conta prevista também compromete, e o acerto da casa só repassa o que já foi gasto. */
 const isSpend = (t: Transaction, month: string, filter: Filter) =>
-  t.direction === 'out' &&
-  t.date.startsWith(month) &&
-  !t.description.startsWith(SETTLE_PREFIX) &&
-  (filter === 'all' || t.person === filter)
+  t.direction === 'out' && t.date.startsWith(month) && !t.description.startsWith(SETTLE_PREFIX) && (filter === 'all' || t.person === filter)
 
 /** Gasto do mês por categoria em centavos, pago ou não; Casa soma as contas da aba Casa (total no casal, a parte da pessoa com filtro). */
 export function spentByCategory(data: Data, month: string, filter: Filter = 'all'): Map<string, number> {

@@ -1,7 +1,23 @@
 // Camada de dados: Supabase quando há VITE_SUPABASE_URL/ANON_KEY; senão (ou em desenvolvimento), modo local no localStorage.
 import { createClient } from '@supabase/supabase-js'
 import { buildSeed } from './seed'
-import type { BankAccount, Balance, Budget, Card, CardInvoice, Data, Goal, GoalContribution, HouseAmount, HouseBill, Person, ShoppingItem, ShoppingList, Transaction, WishItem } from './types'
+import type {
+  BankAccount,
+  Balance,
+  Budget,
+  Card,
+  CardInvoice,
+  Data,
+  Goal,
+  GoalContribution,
+  HouseAmount,
+  HouseBill,
+  Person,
+  ShoppingItem,
+  ShoppingList,
+  Transaction,
+  WishItem,
+} from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -84,7 +100,17 @@ function defaultShoppingLists(): ShoppingList[] {
 /** Interesse de exemplo do modo local. */
 function demoWishlist(): WishItem[] {
   return [
-    { id: crypto.randomUUID(), name: 'Aspirador de pó robô', url: 'https://www.mercadolivre.com.br', store: 'Mercado Livre', price: 899.9, person: 'p1', bought: false, transaction_id: null, created_at: new Date().toISOString() },
+    {
+      id: crypto.randomUUID(),
+      name: 'Aspirador de pó robô',
+      url: 'https://www.mercadolivre.com.br',
+      store: 'Mercado Livre',
+      price: 899.9,
+      person: 'p1',
+      bought: false,
+      transaction_id: null,
+      created_at: new Date().toISOString(),
+    },
   ]
 }
 
@@ -98,9 +124,21 @@ function demoBudgets(): Budget[] {
 
 /** Meta de exemplo do modo local, com um aporte de cada pessoa. */
 function demoGoals(): { goals: Goal[]; goalContributions: GoalContribution[] } {
-  const goal: Goal = { id: crypto.randomUUID(), name: 'Viagem de fim de ano', target: 3000, deadline: '2027-06-30', sort: 0, created_at: '2026-11-01T12:00:00Z' }
+  const goal: Goal = {
+    id: crypto.randomUUID(),
+    name: 'Viagem de fim de ano',
+    target: 3000,
+    deadline: '2027-06-30',
+    sort: 0,
+    created_at: '2026-11-01T12:00:00Z',
+  }
   const contribution = (person: string, amount: number, date: string): GoalContribution => ({
-    id: crypto.randomUUID(), goal_id: goal.id, person, amount, date, created_at: `${date}T20:00:00Z`,
+    id: crypto.randomUUID(),
+    goal_id: goal.id,
+    person,
+    amount,
+    date,
+    created_at: `${date}T20:00:00Z`,
   })
   return {
     goals: [goal],
@@ -110,9 +148,29 @@ function demoGoals(): { goals: Goal[]; goalContributions: GoalContribution[] } {
 
 /** Movimentações de exemplo do modo demonstração (novembro de 2026). */
 function demoTransactions(): Transaction[] {
-  const t = (date: string, description: string, amount: number, method: Transaction['method'], category: string, direction: Transaction['direction'] = 'out'): Transaction => ({
-    id: crypto.randomUUID(), person: 'p1', date, description, amount, direction, method, card_id: null, category, installment_no: null, installment_total: null, created_at: `${date}T20:00:00Z`,
-    paid: true, series_id: null, is_fixed: false,
+  const t = (
+    date: string,
+    description: string,
+    amount: number,
+    method: Transaction['method'],
+    category: string,
+    direction: Transaction['direction'] = 'out',
+  ): Transaction => ({
+    id: crypto.randomUUID(),
+    person: 'p1',
+    date,
+    description,
+    amount,
+    direction,
+    method,
+    card_id: null,
+    category,
+    installment_no: null,
+    installment_total: null,
+    created_at: `${date}T20:00:00Z`,
+    paid: true,
+    series_id: null,
+    is_fixed: false,
   })
   return [
     t('2026-11-03', 'Mercado Bom Preço', 145.9, 'debito', 'Mercado'),
@@ -142,12 +200,28 @@ export async function loadAll(): Promise<Data> {
   const [transactions, balanceRows] = await Promise.all([
     supabase
       .from('transactions')
-      .select('id,person,date,description,amount,direction,method,card_id,category,installment_no,installment_total,created_at,external_id,duplicate_hint,outside_account,paid,series_id,is_fixed')
+      .select(
+        'id,person,date,description,amount,direction,method,card_id,category,installment_no,installment_total,created_at,external_id,duplicate_hint,outside_account,paid,series_id,is_fixed',
+      )
       .order('date', { ascending: false }),
     supabase.from('balances').select('id,person,amount,created_at,kind'),
   ])
   const allBalances = ((check(balanceRows) ?? []) as Balance[]).map((b) => ({ ...b, amount: Number(b.amount) }))
-  const [people, cardInvoices, cards, houseBills, houseAmounts, categories, shoppingLists, shoppingItems, wishlist, bankAccounts, budgets, goals, goalContributions] = await Promise.all([
+  const [
+    people,
+    cardInvoices,
+    cards,
+    houseBills,
+    houseAmounts,
+    categories,
+    shoppingLists,
+    shoppingItems,
+    wishlist,
+    bankAccounts,
+    budgets,
+    goals,
+    goalContributions,
+  ] = await Promise.all([
     supabase.from('people').select('id,emails,name').order('id'),
     supabase.from('card_invoices').select('card_id,month,amount,paid'),
     supabase.from('cards').select('id,person,name,style,closing_day,due_day,credit_limit,sort').order('sort'),
@@ -218,8 +292,7 @@ export type Op =
 export async function persist(ops: Op[], next: Data): Promise<void> {
   if (!supabase) return demoSave(next)
   for (const op of ops) {
-    if (op.type === 'upsertCardInvoices')
-      check(await supabase.from('card_invoices').upsert(op.invoices, { onConflict: 'card_id,month' }))
+    if (op.type === 'upsertCardInvoices') check(await supabase.from('card_invoices').upsert(op.invoices, { onConflict: 'card_id,month' }))
     else if (op.type === 'deleteTransactions') check(await supabase.from('transactions').delete().in('id', op.ids))
     else if (op.type === 'upsertCards') check(await supabase.from('cards').upsert(op.cards))
     else if (op.type === 'deleteCard') check(await supabase.from('cards').delete().eq('id', op.id))
@@ -272,7 +345,11 @@ export async function setupCouple(myName: string, partnerName: string, partnerEm
     demoSave({ ...demoLoad(), people })
     return
   }
-  const { error } = await supabase.rpc('setup_couple', { my_name: myName.trim(), partner_name: partnerName.trim() || null, partner_email: email || null })
+  const { error } = await supabase.rpc('setup_couple', {
+    my_name: myName.trim(),
+    partner_name: partnerName.trim() || null,
+    partner_email: email || null,
+  })
   if (error) throw new Error(error.message)
 }
 

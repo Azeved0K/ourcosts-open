@@ -27,7 +27,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!process.env.GROQ_API_KEY) return json(503, 'A transcrição de voz ainda não foi configurada.')
   const auth = await authorizeMember(request)
   if (auth instanceof Response) return auth
-  if (isOverLimit(`transcribe:${callerKey(auth.token)}`, RATE_LIMIT, RATE_WINDOW_MS)) return json(429, 'Muitos áudios seguidos. Espere um pouco e tente de novo.')
+  if (isOverLimit(`transcribe:${callerKey(auth.token)}`, RATE_LIMIT, RATE_WINDOW_MS))
+    return json(429, 'Muitos áudios seguidos. Espere um pouco e tente de novo.')
 
   const extension = audioExtension(request.headers.get('content-type'))
   if (!extension) return json(415, 'Formato de áudio não aceito.')

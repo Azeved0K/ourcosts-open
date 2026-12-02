@@ -62,8 +62,7 @@ export default function BigMoney({ value, size, isSigned = false, className = ''
 
   return (
     <div className={`big ${size ?? ''} ${isNegative ? 'neg' : ''} ${className}`}>
-      <span className="cur">{isNegative ? '−R$' : 'R$'}</span>{' '}
-      <span className="t-subtle-number" ref={digits} />
+      <span className="cur">{isNegative ? '−R$' : 'R$'}</span> <span className="t-subtle-number" ref={digits} />
       <span className="cents">,{cents}</span>
     </div>
   )

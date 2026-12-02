@@ -29,9 +29,7 @@ export interface Balance {
   kind?: 'account' | 'voucher' | 'flex'
 }
 
-export type CardStyle =
-  | 'black' | 'orange' | 'purple' | 'green' | 'red' | 'blue' | 'gold'
-  | 'lime' | 'forest' | 'graphite'
+export type CardStyle = 'black' | 'orange' | 'purple' | 'green' | 'red' | 'blue' | 'gold' | 'lime' | 'forest' | 'graphite'
 
 /** Cartão de crédito. A fatura do mês é a soma das compras no crédito mais o valor de `CardInvoice`. */
 export interface Card {

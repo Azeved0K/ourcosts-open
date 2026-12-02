@@ -11,7 +11,15 @@ async function movedSince(page: Page, rows: { dayOffset: number; amount: number;
     }
     const balance = { id: 'b', person: 'p1', amount: 100, created_at: new Date(Date.now() - 60_000).toISOString() }
     const transactions = list.map((r, n) => ({
-      id: `t${n}`, person: 'p1', date: dayOf(r.dayOffset), description: 'x', amount: r.amount, direction: 'out', method: 'pix', category: 'Outros', outside_account: r.outside ?? false,
+      id: `t${n}`,
+      person: 'p1',
+      date: dayOf(r.dayOffset),
+      description: 'x',
+      amount: r.amount,
+      direction: 'out',
+      method: 'pix',
+      category: 'Outros',
+      outside_account: r.outside ?? false,
       created_at: new Date(Date.now() + (r.createdAfterBalance ? 0 : -120_000)).toISOString(),
     }))
     return movementsSince({ transactions } as never, 'p1', balance as never)
@@ -21,7 +29,12 @@ async function movedSince(page: Page, rows: { dayOffset: number; amount: number;
 test('saldo em conta: conta com data futura não mexe no saldo de hoje', async ({ page }) => {
   await page.goto('/')
   expect(await movedSince(page, [{ dayOffset: 0, amount: 30, createdAfterBalance: true }])).toBe(-30)
-  expect(await movedSince(page, [{ dayOffset: 0, amount: 30, createdAfterBalance: true }, { dayOffset: 5, amount: 750, createdAfterBalance: true }])).toBe(-30)
+  expect(
+    await movedSince(page, [
+      { dayOffset: 0, amount: 30, createdAfterBalance: true },
+      { dayOffset: 5, amount: 750, createdAfterBalance: true },
+    ]),
+  ).toBe(-30)
 })
 
 test('saldo em conta: lançamento criado antes do saldo não é contado de novo', async ({ page }) => {
@@ -54,7 +67,18 @@ test.describe('à noite no horário de Brasília', () => {
     const moved = await page.evaluate(async () => {
       const { movementsSince } = await import('/src/lib.ts')
       const balance = { id: 'b', person: 'p1', amount: 100, created_at: '2026-12-02T01:00:00.000Z' }
-      const spent = { id: 't', person: 'p1', date: '2026-12-01', description: 'Mercado', amount: 30, direction: 'out', method: 'pix', category: 'Mercado', paid: true, created_at: '2026-12-02T01:20:00.000Z' }
+      const spent = {
+        id: 't',
+        person: 'p1',
+        date: '2026-12-01',
+        description: 'Mercado',
+        amount: 30,
+        direction: 'out',
+        method: 'pix',
+        category: 'Mercado',
+        paid: true,
+        created_at: '2026-12-02T01:20:00.000Z',
+      }
       return movementsSince({ transactions: [spent] } as never, 'p1', balance as never)
     })
     expect(moved).toBe(-30)

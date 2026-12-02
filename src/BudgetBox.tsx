@@ -53,14 +53,21 @@ export default function BudgetBox({ data, month, actions }: Props) {
       <div className="ov-head">
         <h2>Tetos do mês</h2>
         {rows.length > 0 && !isAdding && free.length > 0 && (
-          <button className="linkish" data-focus-key="add" onClick={() => setIsAdding(true)}>Adicionar teto</button>
+          <button className="linkish" data-focus-key="add" onClick={() => setIsAdding(true)}>
+            Adicionar teto
+          </button>
         )}
       </div>
 
       {rows.length === 0 && !isAdding && (
         <div className="budget-empty">
-          <p className="muted small">Defina quanto {data.people.length > 1 ? 'o casal quer' : 'você quer'} gastar por categoria no mês. O card avisa quando o gasto passar de 80%.</p>
-          <button className="btn primary" data-focus-key="add" onClick={() => setIsAdding(true)}>Criar primeiro teto</button>
+          <p className="muted small">
+            Defina quanto {data.people.length > 1 ? 'o casal quer' : 'você quer'} gastar por categoria no mês. O card avisa quando o gasto
+            passar de 80%.
+          </p>
+          <button className="btn primary" data-focus-key="add" onClick={() => setIsAdding(true)}>
+            Criar primeiro teto
+          </button>
         </div>
       )}
 
@@ -134,8 +141,17 @@ function BudgetRow({ row, onEdit, onDelete }: { row: BudgetStatus; onEdit: () =>
           {row.state === 'over' ? `Passou ${money(row.spent - row.amount)}` : `Restam ${money(row.amount - row.spent)}`} · {percent}%
         </small>
         <span className="budget-actions">
-          <button className="linkish" data-focus-key={`edit-${row.category}`} aria-label={`Editar teto de ${row.category}`} onClick={onEdit}>Editar</button>
-          <button className="linkish" aria-label={`Remover teto de ${row.category}`} onClick={onDelete}>Remover</button>
+          <button
+            className="linkish"
+            data-focus-key={`edit-${row.category}`}
+            aria-label={`Editar teto de ${row.category}`}
+            onClick={onEdit}
+          >
+            Editar
+          </button>
+          <button className="linkish" aria-label={`Remover teto de ${row.category}`} onClick={onDelete}>
+            Remover
+          </button>
         </span>
       </div>
     </li>
@@ -143,7 +159,13 @@ function BudgetRow({ row, onEdit, onDelete }: { row: BudgetStatus; onEdit: () =>
 }
 
 /** Sem `categories`, edita o valor de uma categoria fixa; com elas, escolhe a categoria do novo teto. */
-function BudgetForm({ category, categories, initialAmount, onSubmit, onCancel }: {
+function BudgetForm({
+  category,
+  categories,
+  initialAmount,
+  onSubmit,
+  onCancel,
+}: {
   category?: string
   categories?: string[]
   initialAmount?: number
@@ -175,7 +197,11 @@ function BudgetForm({ category, categories, initialAmount, onSubmit, onCancel }:
         <label className="budget-field" htmlFor={`${idPrefix}-categoria`}>
           <span className="ov-label">Categoria</span>
           <select id={`${idPrefix}-categoria`} value={picked} onChange={(e) => setPicked(e.target.value)}>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
         </label>
       ) : (
@@ -197,9 +223,15 @@ function BudgetForm({ category, categories, initialAmount, onSubmit, onCancel }:
           autoFocus
         />
       </label>
-      {error && <p id={`${idPrefix}-erro`} className="budget-error" role="alert">{error}</p>}
+      {error && (
+        <p id={`${idPrefix}-erro`} className="budget-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="budget-form-actions">
-        <button type="button" className="btn ghost" onClick={onCancel}>Cancelar</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>
+          Cancelar
+        </button>
         <button className="btn primary">Salvar</button>
       </div>
     </form>

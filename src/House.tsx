@@ -40,25 +40,35 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
     <div className="house-page">
       <section className="card">
         <h2>Casa</h2>
-        <p className="muted small">Quanto {isSolo ? 'você gasta' : 'vocês gastam'} para morar em {monthName(month).toLowerCase()}</p>
+        <p className="muted small">
+          Quanto {isSolo ? 'você gasta' : 'vocês gastam'} para morar em {monthName(month).toLowerCase()}
+        </p>
         <BigMoney value={monthTotal} />
         <p className="muted small">
           {coupleIncome > 0 && `${Math.round((monthTotal / coupleIncome) * 100)}% da renda${isSolo ? '' : ' do casal'} · `}
           {paidCount} de {billsThisMonth} pagas
         </p>
-        {purchases.length > 0 && <p className="muted small">Contas {money(billsTotal)} · Compras {money(purchasesTotal)}</p>}
+        {purchases.length > 0 && (
+          <p className="muted small">
+            Contas {money(billsTotal)} · Compras {money(purchasesTotal)}
+          </p>
+        )}
         {!isSolo && (
           <div className="house-split">
             {data.people.map((p) => (
               <div key={p.id}>
-                <small><span className={`dot ${p.id}`} /> {p.name} paga</small>
+                <small>
+                  <span className={`dot ${p.id}`} /> {p.name} paga
+                </small>
                 <strong>{money(shareOf(p.id, month) + purchasesOf(p.id))}</strong>
               </div>
             ))}
           </div>
         )}
         <div className="cards-actions">
-          <button className="btn primary" onClick={() => actions.edit(null)}><Icon name="plus" /> Nova conta da casa</button>
+          <button className="btn primary" onClick={() => actions.edit(null)}>
+            <Icon name="plus" /> Nova conta da casa
+          </button>
         </div>
       </section>
 
@@ -69,7 +79,13 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
               <thead>
                 <tr>
                   <th scope="col">Conta da casa</th>
-                  {months.map((m) => <th key={m} scope="col"><span className="th-paid"><span className="sr-only">Valor e </span>Pago</span></th>)}
+                  {months.map((m) => (
+                    <th key={m} scope="col">
+                      <span className="th-paid">
+                        <span className="sr-only">Valor e </span>Pago
+                      </span>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -107,18 +123,27 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
                   </tr>
                 ))}
                 {data.houseBills.length === 0 && (
-                  <tr className="empty-row"><td colSpan={7}>Nenhuma conta da casa ainda.</td></tr>
+                  <tr className="empty-row">
+                    <td colSpan={7}>Nenhuma conta da casa ainda.</td>
+                  </tr>
                 )}
                 <tr className="total strong">
                   <th scope="row">Total da casa</th>
-                  {months.map((m) => <td key={m}>{fmt(total(m))}</td>)}
+                  {months.map((m) => (
+                    <td key={m}>{fmt(total(m))}</td>
+                  ))}
                 </tr>
-                {!isSolo && data.people.map((p) => (
-                  <tr key={p.id} className="total">
-                    <th scope="row"><span className={`dot ${p.id}`} /> Parte de {p.name}</th>
-                    {months.map((m) => <td key={m}>{fmt(shareOf(p.id, m))}</td>)}
-                  </tr>
-                ))}
+                {!isSolo &&
+                  data.people.map((p) => (
+                    <tr key={p.id} className="total">
+                      <th scope="row">
+                        <span className={`dot ${p.id}`} /> Parte de {p.name}
+                      </th>
+                      {months.map((m) => (
+                        <td key={m}>{fmt(shareOf(p.id, m))}</td>
+                      ))}
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
@@ -141,7 +166,8 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
                       <span>
                         <span className="movement-title">{purchase.description}</span>
                         <small>
-                          {purchase.date.slice(8, 10)}/{purchase.date.slice(5, 7)} · {data.people.find((p) => p.id === purchase.person)?.name}
+                          {purchase.date.slice(8, 10)}/{purchase.date.slice(5, 7)} ·{' '}
+                          {data.people.find((p) => p.id === purchase.person)?.name}
                         </small>
                       </span>
                     </span>
@@ -165,7 +191,14 @@ export interface BillDraft {
   repeat: number
 }
 
-export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onClose }: {
+export function HouseBillModal({
+  bill,
+  data,
+  defaultMonth,
+  onSave,
+  onDelete,
+  onClose,
+}: {
   bill: HouseBill | null
   data: Data
   defaultMonth: string
@@ -215,7 +248,13 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
 
   return (
     <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="card modal" onSubmit={submit} role="dialog" aria-modal="true" aria-label={bill ? 'Editar conta da casa' : 'Nova conta da casa'}>
+      <form
+        className="card modal"
+        onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-label={bill ? 'Editar conta da casa' : 'Nova conta da casa'}
+      >
         <h2>{bill ? 'Editar conta da casa' : 'Nova conta da casa'}</h2>
         <div className="row">
           <label>
@@ -228,29 +267,41 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
           </label>
         </div>
 
-        {!isSolo && <fieldset className="share">
-          <legend>Divisão</legend>
-          <div className="share-presets">
-            {presets.map(([label, v]) => (
-              <button type="button" key={label} className={`btn ${share === v ? 'on' : ''}`} aria-pressed={share === v} onClick={() => setShare(v)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={share}
-            onChange={(e) => setShare(Number(e.target.value))}
-            aria-label={`Percentual de ${p1?.name}`}
-          />
-          <div className="share-values">
-            <span><span className="dot p1" /> {p1?.name} {share}%</span>
-            <span>{p2?.name} {100 - share}% <span className="dot p2" /></span>
-          </div>
-        </fieldset>}
+        {!isSolo && (
+          <fieldset className="share">
+            <legend>Divisão</legend>
+            <div className="share-presets">
+              {presets.map(([label, v]) => (
+                <button
+                  type="button"
+                  key={label}
+                  className={`btn ${share === v ? 'on' : ''}`}
+                  aria-pressed={share === v}
+                  onClick={() => setShare(v)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={share}
+              onChange={(e) => setShare(Number(e.target.value))}
+              aria-label={`Percentual de ${p1?.name}`}
+            />
+            <div className="share-values">
+              <span>
+                <span className="dot p1" /> {p1?.name} {share}%
+              </span>
+              <span>
+                {p2?.name} {100 - share}% <span className="dot p2" />
+              </span>
+            </div>
+          </fieldset>
+        )}
 
         {!bill && (
           <div className="row row-amount">
@@ -268,7 +319,11 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
             </label>
           </div>
         )}
-        {error && <p className="neg" role="alert">{error}</p>}
+        {error && (
+          <p className="neg" role="alert">
+            {error}
+          </p>
+        )}
         <div className="modal-foot">
           {bill && (
             <button
@@ -280,7 +335,9 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
             </button>
           )}
           <span className="grow" />
-          <button type="button" className="btn ghost" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
           <button className="btn primary">Salvar</button>
         </div>
       </form>

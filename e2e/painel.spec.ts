@@ -147,7 +147,11 @@ test('lançamentos é só leitura e mostra as contas previstas das movimentaçõ
 test('modal de lançamento repetido não tem scroll lateral com os dois botões de excluir', async ({ page }) => {
   await menu(page, 'Movimentações')
   await page.getByLabel('Buscar movimentações').fill('faculdade')
-  await page.locator('.movements').getByRole('button', { name: /Faculdade/ }).first().click()
+  await page
+    .locator('.movements')
+    .getByRole('button', { name: /Faculdade/ })
+    .first()
+    .click()
   await expect(page.getByRole('button', { name: 'Excluir esta e as próximas' })).toBeVisible()
   const modal = page.locator('.modal')
   expect(await modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
@@ -187,7 +191,10 @@ test('conta fixa lançada em movimentações repete, aparece em lançamentos e �
   await bills.getByLabel('Próximo vencimento').click()
   await expect(bills.locator('h2')).toContainText('Dia 20')
   // paga hoje: sai do dia 20 e entra no saldo em conta
-  await bills.locator('li', { hasText: /Academia/ }).getByRole('checkbox').click()
+  await bills
+    .locator('li', { hasText: /Academia/ })
+    .getByRole('checkbox')
+    .click()
   await expect(bills.locator('li', { hasText: /Academia/ })).toHaveCount(0)
 
   await menu(page, 'Movimentações')
@@ -348,14 +355,30 @@ test('desenvolvimento usa o modo local e avisa que não toca o banco de produç�
 })
 
 test('assistente propõe um lançamento e só grava depois de confirmar', async ({ page }) => {
-  const call = { index: 0, function: { name: 'registrar_movimentacao', arguments: JSON.stringify({ description: 'Corte de cabelo', amount: 60, direction: 'out', method: 'pix', category: 'Saúde', date: '2026-11-12' }) } }
+  const call = {
+    index: 0,
+    function: {
+      name: 'registrar_movimentacao',
+      arguments: JSON.stringify({
+        description: 'Corte de cabelo',
+        amount: 60,
+        direction: 'out',
+        method: 'pix',
+        category: 'Saúde',
+        date: '2026-11-12',
+      }),
+    },
+  }
   await page.route('**/api/chat', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { models: ['nvidia/modelo-teste'] } })
-    return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [call] } }] })}
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body: `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [call] } }] })}
 
 data: [DONE]
 
-` })
+`,
+    })
   })
 
   await menu(page, 'Assistente')
@@ -387,7 +410,10 @@ test('o logotipo leva à tela inicial e os cards abrem as abas', async ({ page }
   await expect(page.getByRole('heading', { name: 'Olá, Bruno!' })).toBeVisible()
   await expect(page.getByLabel('Atalhos').getByRole('button')).toHaveCount(8)
 
-  await page.getByLabel('Atalhos').getByRole('button', { name: /^Caderninho/ }).click()
+  await page
+    .getByLabel('Atalhos')
+    .getByRole('button', { name: /^Caderninho/ })
+    .click()
   await expect(page.getByRole('heading', { name: 'Caderninho' })).toBeVisible()
 })
 
@@ -401,11 +427,14 @@ test('pedido feito na tela inicial abre o assistente com a pergunta enviada', as
   const reply = { choices: [{ delta: { content: 'Resumo pronto.' } }] }
   await page.route('**/api/chat', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { models: ['nvidia/modelo-teste'] } })
-    return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify(reply)}
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body: `data: ${JSON.stringify(reply)}
 
 data: [DONE]
 
-` })
+`,
+    })
   })
 
   await goHome(page)
@@ -416,7 +445,6 @@ data: [DONE]
   await expect(page.getByRole('log').getByText('resuma o mês')).toBeVisible()
   await expect(page.getByRole('log').getByText('Resumo pronto.')).toBeVisible()
 })
-
 
 test('interesses: o link preenche o nome e a loja e um link perigoso é recusado', async ({ page }) => {
   await menu(page, 'Interesses')
@@ -526,12 +554,22 @@ test('o menu lateral recolhe para ícones no desktop, continua navegável e lemb
 
 /** Resposta simulada do modelo com uma proposta de lançamento (nota fiscal de mercado). */
 function mockNoteProposal(page: Page, onBody: (body: { messages: { content: string }[]; images?: string[] }) => void) {
-  const args = { description: 'Compra mercado: Leite integral; Café moído; Dúzia de ovos', amount: 37.4, direction: 'out', method: 'pix', category: 'Mercado', date: '2026-11-12' }
+  const args = {
+    description: 'Compra mercado: Leite integral; Café moído; Dúzia de ovos',
+    amount: 37.4,
+    direction: 'out',
+    method: 'pix',
+    category: 'Mercado',
+    date: '2026-11-12',
+  }
   const call = { index: 0, function: { name: 'registrar_movimentacao', arguments: JSON.stringify(args) } }
   return page.route('**/api/chat', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { models: ['nvidia/modelo-teste'] } })
     onBody(route.request().postDataJSON())
-    return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [call] } }] })}\n\ndata: [DONE]\n\n` })
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body: `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [call] } }] })}\n\ndata: [DONE]\n\n`,
+    })
   })
 }
 
@@ -596,7 +634,9 @@ test('arquivo que não é imagem nem PDF é recusado com aviso', async ({ page }
 
 test('o ditado por microfone aparece quando o navegador reconhece voz ou consegue gravar', async ({ page }) => {
   await menu(page, 'Assistente')
-  const supported = await page.evaluate(() => 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window || 'MediaRecorder' in window)
+  const supported = await page.evaluate(
+    () => 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window || 'MediaRecorder' in window,
+  )
   await expect(page.getByRole('button', { name: 'Ditar com o microfone' })).toHaveCount(supported ? 1 : 0)
 })
 
@@ -677,7 +717,9 @@ test('quando o reconhecimento do navegador fica sem conexão, o próximo toque g
 test('erro da transcrição aparece como aviso', async ({ page }) => {
   await fakeRecorder(page, { brave: true, failRecognition: false })
   await page.route('**/api/chat', (route) => route.fulfill({ json: { models: ['nvidia/modelo-teste'] } }))
-  await page.route('**/api/transcribe', (route) => route.fulfill({ status: 502, json: { error: { message: 'Não foi possível transcrever o áudio. Tente de novo.' } } }))
+  await page.route('**/api/transcribe', (route) =>
+    route.fulfill({ status: 502, json: { error: { message: 'Não foi possível transcrever o áudio. Tente de novo.' } } }),
+  )
   await page.reload()
   await menu(page, 'Assistente')
 
@@ -694,8 +736,12 @@ test.describe('api de transcrição', () => {
 
   test('recusa formato que não é áudio e áudio vazio', async ({ request }) => {
     const headers = { Authorization: 'Bearer dev-local' }
-    expect((await request.post('/api/transcribe', { headers: { ...headers, 'Content-Type': 'text/plain' }, data: 'oi' })).status()).toBe(415)
-    expect((await request.post('/api/transcribe', { headers: { ...headers, 'Content-Type': 'audio/webm' }, data: Buffer.alloc(0) })).status()).toBe(400)
+    expect((await request.post('/api/transcribe', { headers: { ...headers, 'Content-Type': 'text/plain' }, data: 'oi' })).status()).toBe(
+      415,
+    )
+    expect(
+      (await request.post('/api/transcribe', { headers: { ...headers, 'Content-Type': 'audio/webm' }, data: Buffer.alloc(0) })).status(),
+    ).toBe(400)
   })
 })
 
@@ -777,10 +823,17 @@ test('o ditado escreve ao vivo no campo, não para na pausa e junta trechos repe
   await expect(page.getByRole('status')).toContainText('Ouvindo')
   expect(await page.evaluate(() => (window as unknown as { fakeMic: { continuous: boolean } }).fakeMic.continuous)).toBe(true)
 
-  await page.evaluate(() => (window as unknown as { fakeMic: { say: (p: string[], f: boolean) => void } }).fakeMic.say(['gastei trinta'], false))
+  await page.evaluate(() =>
+    (window as unknown as { fakeMic: { say: (p: string[], f: boolean) => void } }).fakeMic.say(['gastei trinta'], false),
+  )
   await expect(field).toHaveValue('Oi. gastei trinta')
 
-  await page.evaluate(() => (window as unknown as { fakeMic: { say: (p: string[], f: boolean) => void } }).fakeMic.say(['gastei trinta', 'gastei trinta no pix'], true))
+  await page.evaluate(() =>
+    (window as unknown as { fakeMic: { say: (p: string[], f: boolean) => void } }).fakeMic.say(
+      ['gastei trinta', 'gastei trinta no pix'],
+      true,
+    ),
+  )
   await expect(field).toHaveValue('Oi. gastei trinta no pix')
   await expect(page.getByRole('button', { name: 'Parar o ditado' })).toBeVisible()
 
@@ -796,7 +849,18 @@ test('sincronizar banco: cartão ligado depois da conta corrente busca desde o m
       { id: 'cartao', name: 'Itaú Black final 9876', kind: 'CREDIT', subtype: 'CREDIT_CARD', balance: 80 },
     ],
     transactions: [
-      { id: 'tx-mercado', accountId: 'conta-corrente', date: '2026-11-11', description: 'COMPRA MERCADO BOM PRECO', amount: 145.9, direction: 'out', method: 'debito', category: 'Mercado', installment_no: null, installment_total: null },
+      {
+        id: 'tx-mercado',
+        accountId: 'conta-corrente',
+        date: '2026-11-11',
+        description: 'COMPRA MERCADO BOM PRECO',
+        amount: 145.9,
+        direction: 'out',
+        method: 'debito',
+        category: 'Mercado',
+        installment_no: null,
+        installment_total: null,
+      },
     ],
   }
   const urls: URL[] = []
@@ -834,8 +898,30 @@ test('sincronizar banco: conta nova pede dono, importa sem repetir e marca a sus
       { id: 'cartao', name: 'Itaú Black final 9876', kind: 'CREDIT', subtype: 'CREDIT_CARD', balance: 80 },
     ],
     transactions: [
-      { id: 'tx-mercado', accountId: 'conta-corrente', date: '2026-11-04', description: 'COMPRA MERCADO BOM PRECO', amount: 145.9, direction: 'out', method: 'debito', category: 'Mercado', installment_no: null, installment_total: null },
-      { id: 'tx-posto', accountId: 'cartao', date: '2026-11-10', description: 'POSTO IPIRANGA', amount: 80, direction: 'out', method: 'credito', category: 'Combustível', installment_no: null, installment_total: null },
+      {
+        id: 'tx-mercado',
+        accountId: 'conta-corrente',
+        date: '2026-11-04',
+        description: 'COMPRA MERCADO BOM PRECO',
+        amount: 145.9,
+        direction: 'out',
+        method: 'debito',
+        category: 'Mercado',
+        installment_no: null,
+        installment_total: null,
+      },
+      {
+        id: 'tx-posto',
+        accountId: 'cartao',
+        date: '2026-11-10',
+        description: 'POSTO IPIRANGA',
+        amount: 80,
+        direction: 'out',
+        method: 'credito',
+        category: 'Combustível',
+        installment_no: null,
+        installment_total: null,
+      },
     ],
   }
   let calls = 0
@@ -884,9 +970,22 @@ test('sincronizar banco: pagamento de conta da casa marca a conta como paga e n�
         { id: 'p1', emails: ['voce@exemplo.com'], name: 'Bruno' },
         { id: 'p2', emails: ['ana@exemplo.com'], name: 'Ana' },
       ],
-      balances: [], voucherBalances: [], flexBalances: [], cards: [], cardInvoices: [], transactions: [], categories: [],
-      shoppingLists: [], shoppingItems: [], wishlist: [], budgets: [], goals: [], goalContributions: [],
-      bankAccounts: [{ id: 'conta-corrente', person: 'p1', card_id: null, name: 'Conta Itaú final 1234', kind: 'BANK', subtype: 'CHECKING_ACCOUNT' }],
+      balances: [],
+      voucherBalances: [],
+      flexBalances: [],
+      cards: [],
+      cardInvoices: [],
+      transactions: [],
+      categories: [],
+      shoppingLists: [],
+      shoppingItems: [],
+      wishlist: [],
+      budgets: [],
+      goals: [],
+      goalContributions: [],
+      bankAccounts: [
+        { id: 'conta-corrente', person: 'p1', card_id: null, name: 'Conta Itaú final 1234', kind: 'BANK', subtype: 'CHECKING_ACCOUNT' },
+      ],
       houseBills: [{ id: 'aluguel-teste', name: 'Aluguel', due_day: 10, share: 0.5, sort: 0 }],
       houseAmounts: [{ bill_id: 'aluguel-teste', month: '2026-11', amount: 1537.4, paid: false }],
     }
@@ -895,9 +994,31 @@ test('sincronizar banco: pagamento de conta da casa marca a conta como paga e n�
   const feed = {
     accounts: [{ id: 'conta-corrente', name: 'Conta Itaú final 1234', kind: 'BANK', subtype: 'CHECKING_ACCOUNT', balance: 900 }],
     transactions: [
-      { id: 'tx-aluguel', accountId: 'conta-corrente', date: '2026-11-10', description: 'PIX ENVIADO ALUGUEL IMOBILIARIA', amount: 1537.4, direction: 'out', method: 'pix', category: 'Outros', installment_no: null, installment_total: null },
+      {
+        id: 'tx-aluguel',
+        accountId: 'conta-corrente',
+        date: '2026-11-10',
+        description: 'PIX ENVIADO ALUGUEL IMOBILIARIA',
+        amount: 1537.4,
+        direction: 'out',
+        method: 'pix',
+        category: 'Outros',
+        installment_no: null,
+        installment_total: null,
+      },
       // mesmo valor, mas sem ser da casa: entra como movimentação normal
-      { id: 'tx-loja', accountId: 'conta-corrente', date: '2026-11-11', description: 'COMPRA LOJA DE MOVEIS', amount: 1537.4, direction: 'out', method: 'debito', category: 'Compras', installment_no: null, installment_total: null },
+      {
+        id: 'tx-loja',
+        accountId: 'conta-corrente',
+        date: '2026-11-11',
+        description: 'COMPRA LOJA DE MOVEIS',
+        amount: 1537.4,
+        direction: 'out',
+        method: 'debito',
+        category: 'Compras',
+        installment_no: null,
+        installment_total: null,
+      },
     ],
   }
   await page.route('**/api/pluggy?**', (route) => route.fulfill({ json: feed }))
@@ -938,8 +1059,16 @@ test('movimentações: 10 por página, sem os cards de categoria e maiores gasto
   const feed = {
     accounts: [{ id: 'conta-corrente', name: 'Conta Teste final 1111', kind: 'BANK', subtype: 'CHECKING_ACCOUNT', balance: 900 }],
     transactions: Array.from({ length: 25 }, (_, n) => ({
-      id: `tx-${n}`, accountId: 'conta-corrente', date: '2026-11-04', description: `COMPRA TESTE ${n + 1}`, amount: 10 + n,
-      direction: 'out', method: 'debito', category: categories[n % categories.length], installment_no: null, installment_total: null,
+      id: `tx-${n}`,
+      accountId: 'conta-corrente',
+      date: '2026-11-04',
+      description: `COMPRA TESTE ${n + 1}`,
+      amount: 10 + n,
+      direction: 'out',
+      method: 'debito',
+      category: categories[n % categories.length],
+      installment_no: null,
+      installment_total: null,
     })),
   }
   await page.route('**/api/pluggy?**', (route) => route.fulfill({ json: feed }))
@@ -1171,7 +1300,10 @@ test('assistente propõe atualizar o saldo do VR e só grava depois de confirmar
   const call = { index: 0, function: { name: 'atualizar_saldo', arguments: JSON.stringify({ target: 'vr', amount: 12.26 }) } }
   await page.route('**/api/chat', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { models: ['nvidia/modelo-teste'] } })
-    return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [call] } }] })}\n\ndata: [DONE]\n\n` })
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body: `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [call] } }] })}\n\ndata: [DONE]\n\n`,
+    })
   })
 
   await menu(page, 'Assistente')

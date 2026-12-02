@@ -2,8 +2,17 @@ import { useState, type FormEvent } from 'react'
 import { Cell } from './Entries'
 import Icon from './icons'
 import {
-  CATEGORIES, currentMonth, fmt, money, monthShort, parseMoney, planAdjustment, salarySeries, thirteenthSeries,
-  type AdjustRow, type Series,
+  CATEGORIES,
+  currentMonth,
+  fmt,
+  money,
+  monthShort,
+  parseMoney,
+  planAdjustment,
+  salarySeries,
+  thirteenthSeries,
+  type AdjustRow,
+  type Series,
 } from './lib'
 import type { BankAccount, Data, Person } from './types'
 
@@ -68,16 +77,24 @@ function SalaryCard({ data, person, actions }: { data: Data; person: Person; act
 
   return (
     <section className="card">
-      <h2><span className={`dot ${person.id}`} /> Salário de {person.name}</h2>
+      <h2>
+        <span className={`dot ${person.id}`} /> Salário de {person.name}
+      </h2>
       {!salary ? (
-        <p className="muted small">Nenhuma renda chamada "Salário" que repete todo mês encontrada para {person.name}. Crie uma em Movimentações.</p>
+        <p className="muted small">
+          Nenhuma renda chamada "Salário" que repete todo mês encontrada para {person.name}. Crie uma em Movimentações.
+        </p>
       ) : (
         <form onSubmit={apply} className="settings-form">
           {salaries.length > 1 && (
             <label>
               Renda
               <select value={salary.id} onChange={(e) => setSalaryId(e.target.value)}>
-                {salaries.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {salaries.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
               </select>
             </label>
           )}
@@ -86,13 +103,30 @@ function SalaryCard({ data, person, actions }: { data: Data; person: Person; act
             <strong>{current ? money(current.amount) : 'sem lançamento'}</strong>
           </p>
           <div className="seg" role="group" aria-label="Tipo de reajuste">
-            <button type="button" className={mode === 'percent' ? 'on' : ''} aria-pressed={mode === 'percent'} onClick={() => setMode('percent')}>Percentual</button>
-            <button type="button" className={mode === 'value' ? 'on' : ''} aria-pressed={mode === 'value'} onClick={() => setMode('value')}>Novo valor</button>
+            <button
+              type="button"
+              className={mode === 'percent' ? 'on' : ''}
+              aria-pressed={mode === 'percent'}
+              onClick={() => setMode('percent')}
+            >
+              Percentual
+            </button>
+            <button type="button" className={mode === 'value' ? 'on' : ''} aria-pressed={mode === 'value'} onClick={() => setMode('value')}>
+              Novo valor
+            </button>
           </div>
           <div className="row">
             <label>
               {mode === 'percent' ? 'Reajuste (%)' : 'Novo salário (R$)'}
-              <input inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); setDone(null) }} placeholder={mode === 'percent' ? 'Ex.: 5,5' : 'Ex.: 3.600,00'} />
+              <input
+                inputMode="decimal"
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value)
+                  setDone(null)
+                }}
+                placeholder={mode === 'percent' ? 'Ex.: 5,5' : 'Ex.: 3.600,00'}
+              />
             </label>
             <label>
               A partir de
@@ -109,15 +143,23 @@ function SalaryCard({ data, person, actions }: { data: Data; person: Person; act
           {value != null && value !== 0 && rows.length === 0 && (
             <p className="muted small">Nenhum mês lançado a partir de {monthShort(from)} para reajustar.</p>
           )}
-          {done && <p className="pos small" role="status">{done}</p>}
+          {done && (
+            <p className="pos small" role="status">
+              {done}
+            </p>
+          )}
           <div className="modal-foot">
             <span className="grow" />
-            <button className="btn primary" disabled={rows.length === 0}>Aplicar reajuste</button>
+            <button className="btn primary" disabled={rows.length === 0}>
+              Aplicar reajuste
+            </button>
           </div>
         </form>
       )}
 
-      {thirteenth.map((t) => <ThirteenthEditor key={t.id} series={t} actions={actions} />)}
+      {thirteenth.map((t) => (
+        <ThirteenthEditor key={t.id} series={t} actions={actions} />
+      ))}
     </section>
   )
 }
@@ -125,11 +167,15 @@ function SalaryCard({ data, person, actions }: { data: Data; person: Person; act
 function AdjustPreview({ rows }: { rows: AdjustRow[] }) {
   return (
     <div className="adjust-preview">
-      <small className="muted">Prévia: {rows.length} {rows.length === 1 ? 'mês' : 'meses'} vão mudar</small>
+      <small className="muted">
+        Prévia: {rows.length} {rows.length === 1 ? 'mês' : 'meses'} vão mudar
+      </small>
       <ul>
         {rows.map((r) => (
           <li key={r.transaction.id}>
-            <span>{monthShort(r.transaction.date.slice(0, 7))} · {r.label}</span>
+            <span>
+              {monthShort(r.transaction.date.slice(0, 7))} · {r.label}
+            </span>
             <span className="muted">{fmt(r.before)}</span>
             <Icon name="right" size={14} />
             <strong>{fmt(r.after)}</strong>
@@ -168,7 +214,13 @@ function ThirteenthEditor({ series, actions }: { series: Series; actions: Settin
       </ul>
       <form className="thirteenth-add" onSubmit={add}>
         <input type="month" aria-label={`Mês da nova parcela de ${series.name}`} value={month} onChange={(e) => setMonth(e.target.value)} />
-        <input inputMode="decimal" aria-label={`Valor da nova parcela de ${series.name}`} placeholder="Valor" value={text} onChange={(e) => setText(e.target.value)} />
+        <input
+          inputMode="decimal"
+          aria-label={`Valor da nova parcela de ${series.name}`}
+          placeholder="Valor"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
         <button className="btn">Adicionar parcela</button>
       </form>
     </div>
@@ -178,7 +230,14 @@ function ThirteenthEditor({ series, actions }: { series: Series; actions: Settin
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** E-mails digitados separados por vírgula, espaço ou quebra de linha, em minúsculas e sem repetir. */
-const parseEmails = (text: string) => [...new Set(text.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))]
+const parseEmails = (text: string) => [
+  ...new Set(
+    text
+      .split(/[\s,;]+/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  ),
+]
 
 /** Nome e e-mails de uma pessoa do casal; quem está logado não pode tirar o próprio e-mail. */
 function PersonCard({ person, myEmail, actions }: { person: Person; myEmail: string; actions: SettingsActions }) {
@@ -207,16 +266,34 @@ function PersonCard({ person, myEmail, actions }: { person: Person; myEmail: str
       <form className="person-form" onSubmit={save} aria-label={`Dados de ${person.name}`}>
         <label>
           Nome
-          <input value={name} onChange={(e) => { setName(e.target.value); setMessage(null) }} maxLength={40} />
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value)
+              setMessage(null)
+            }}
+            maxLength={40}
+          />
         </label>
         <label>
           E-mails Google que entram no painel
-          <input value={emails} onChange={(e) => { setEmails(e.target.value); setMessage(null) }} placeholder="nome@gmail.com" />
+          <input
+            value={emails}
+            onChange={(e) => {
+              setEmails(e.target.value)
+              setMessage(null)
+            }}
+            placeholder="nome@gmail.com"
+          />
           <small className="muted">Separe por vírgula. Sem e-mail, a pessoa aparece no painel mas não consegue entrar.</small>
         </label>
         <button className="btn">Salvar</button>
       </form>
-      {message && <p className={`small ${message.isError ? 'neg' : 'muted'}`} role={message.isError ? 'alert' : 'status'}>{message.text}</p>}
+      {message && (
+        <p className={`small ${message.isError ? 'neg' : 'muted'}`} role={message.isError ? 'alert' : 'status'}>
+          {message.text}
+        </p>
+      )}
     </section>
   )
 }
@@ -245,16 +322,34 @@ function AddPartnerCard({ myEmail, actions }: { myEmail: string; actions: Settin
       <form className="person-form" onSubmit={add} aria-label="Adicionar outra pessoa">
         <label>
           Nome da outra pessoa
-          <input value={name} onChange={(e) => { setName(e.target.value); setError(null) }} maxLength={40} />
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value)
+              setError(null)
+            }}
+            maxLength={40}
+          />
         </label>
         <label>
           E-mails Google que entram no painel (opcional)
-          <input value={emails} onChange={(e) => { setEmails(e.target.value); setError(null) }} placeholder="nome@gmail.com" />
+          <input
+            value={emails}
+            onChange={(e) => {
+              setEmails(e.target.value)
+              setError(null)
+            }}
+            placeholder="nome@gmail.com"
+          />
           <small className="muted">As contas da casa que já existem continuam 100% suas; ajuste a divisão na aba Casa.</small>
         </label>
         <button className="btn">Adicionar</button>
       </form>
-      {error && <p className="small neg" role="alert">{error}</p>}
+      {error && (
+        <p className="small neg" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   )
 }
@@ -280,19 +375,42 @@ function CategoriesCard({ data, actions }: { data: Data; actions: SettingsAction
       <h2>Categorias das movimentações</h2>
       <p className="muted small">As padrão não podem ser removidas. Remover uma sua não apaga o que já foi lançado com ela.</p>
       <ul className="chip-list">
-        {CATEGORIES.map((c) => <li key={c} className="chip-fixed">{c}</li>)}
+        {CATEGORIES.map((c) => (
+          <li key={c} className="chip-fixed">
+            {c}
+          </li>
+        ))}
         {data.categories.map((c) => (
           <li key={c}>
             {c}
-            <button aria-label={`Remover categoria ${c}`} onClick={() => confirm(`Remover a categoria "${c}"?`) && actions.deleteCategory(c)}>×</button>
+            <button
+              aria-label={`Remover categoria ${c}`}
+              onClick={() => confirm(`Remover a categoria "${c}"?`) && actions.deleteCategory(c)}
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>
       <form className="thirteenth-add" onSubmit={add}>
-        <input aria-label="Nova categoria" placeholder="Nova categoria, ex.: Viagem" value={name} onChange={(e) => { setName(e.target.value); setError(null) }} />
-        <button className="btn"><Icon name="plus" /> Adicionar</button>
+        <input
+          aria-label="Nova categoria"
+          placeholder="Nova categoria, ex.: Viagem"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value)
+            setError(null)
+          }}
+        />
+        <button className="btn">
+          <Icon name="plus" /> Adicionar
+        </button>
       </form>
-      {error && <p className="neg small" role="alert">{error}</p>}
+      {error && (
+        <p className="neg small" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   )
 }
@@ -308,7 +426,10 @@ function BankAccountsCard({ data, actions }: { data: Data; actions: SettingsActi
           const cards = data.cards.filter((c) => c.person === account.person)
           return (
             <li key={account.id} className="bank-account">
-              <span className="name">{account.name}<small className="tag">{account.kind === 'CREDIT' ? 'Cartão' : 'Conta'}</small></span>
+              <span className="name">
+                {account.name}
+                <small className="tag">{account.kind === 'CREDIT' ? 'Cartão' : 'Conta'}</small>
+              </span>
               <span className="bank-account-fields">
                 <select
                   aria-label={`Dono de ${account.name}`}
@@ -316,7 +437,11 @@ function BankAccountsCard({ data, actions }: { data: Data; actions: SettingsActi
                   onChange={(e) => actions.updateBankAccount({ ...account, person: e.target.value || null, card_id: null })}
                 >
                   <option value="">Não importar</option>
-                  {data.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {data.people.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
                 </select>
                 {account.kind === 'CREDIT' && account.person && (
                   <select
@@ -325,7 +450,11 @@ function BankAccountsCard({ data, actions }: { data: Data; actions: SettingsActi
                     onChange={(e) => actions.updateBankAccount({ ...account, card_id: e.target.value || null })}
                   >
                     <option value="">Sem cartão definido</option>
-                    {cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    {cards.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
                   </select>
                 )}
               </span>

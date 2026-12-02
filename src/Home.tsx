@@ -40,14 +40,64 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
   const goalsMetric = data.goals.length === 0 ? 'Nenhuma meta' : `${money(goalsSaved)} de ${money(goalsTarget)}`
 
   return [
-    { target: 'overview', icon: 'grid', title: 'Visão geral', description: 'Saldo, contas a pagar e o resumo do mês.', metric: `Saldo de ${label}: ${money(summary.balance)}` },
-    { target: 'entries', icon: 'list', title: 'Lançamentos', description: 'Despesas e rendas mês a mês, por categoria.', metric: `A pagar em ${label}: ${money(summary.unpaid)}` },
-    { target: 'movements', icon: 'swap', title: 'Movimentações', description: 'Compras, Pix e entradas avulsas do extrato.', metric: `${movements} ${movements === 1 ? 'movimentação' : 'movimentações'} em ${label}` },
-    { target: 'cards', icon: 'card', title: 'Cartões', description: 'Faturas, limites e compras no crédito.', metric: `${cards} ${cards === 1 ? 'cartão' : 'cartões'}` },
-    { target: 'house', icon: 'home', title: 'Casa', description: isCouple ? 'Contas da casa e a parte de cada um.' : 'Contas da casa do mês.', metric: `${isCouple ? 'Sua parte' : 'Total'} em ${label}: ${money(houseMonth(data, month, filter).mine)}` },
-    { target: 'notebook', icon: 'notebook', title: 'Caderninho', description: 'Listas de compras e o que falta em casa.', metric: `${pendingItems} ${pendingItems === 1 ? 'item pendente' : 'itens pendentes'}` },
-    { target: 'interests', icon: 'heart', title: 'Interesses', description: isCouple ? 'Produtos que queremos comprar, com link e valor.' : 'Produtos que você quer comprar, com link e valor.', metric: `${wished.length} ${wished.length === 1 ? 'item' : 'itens'} · ${money(wishedTotal)}` },
-    { target: 'goals', icon: 'target', title: 'Metas', description: isCouple ? 'Caixinhas do casal: viagem, reserva e o que mais quiserem juntar.' : 'Caixinhas para viagem, reserva e o que mais quiser juntar.', metric: goalsMetric },
+    {
+      target: 'overview',
+      icon: 'grid',
+      title: 'Visão geral',
+      description: 'Saldo, contas a pagar e o resumo do mês.',
+      metric: `Saldo de ${label}: ${money(summary.balance)}`,
+    },
+    {
+      target: 'entries',
+      icon: 'list',
+      title: 'Lançamentos',
+      description: 'Despesas e rendas mês a mês, por categoria.',
+      metric: `A pagar em ${label}: ${money(summary.unpaid)}`,
+    },
+    {
+      target: 'movements',
+      icon: 'swap',
+      title: 'Movimentações',
+      description: 'Compras, Pix e entradas avulsas do extrato.',
+      metric: `${movements} ${movements === 1 ? 'movimentação' : 'movimentações'} em ${label}`,
+    },
+    {
+      target: 'cards',
+      icon: 'card',
+      title: 'Cartões',
+      description: 'Faturas, limites e compras no crédito.',
+      metric: `${cards} ${cards === 1 ? 'cartão' : 'cartões'}`,
+    },
+    {
+      target: 'house',
+      icon: 'home',
+      title: 'Casa',
+      description: isCouple ? 'Contas da casa e a parte de cada um.' : 'Contas da casa do mês.',
+      metric: `${isCouple ? 'Sua parte' : 'Total'} em ${label}: ${money(houseMonth(data, month, filter).mine)}`,
+    },
+    {
+      target: 'notebook',
+      icon: 'notebook',
+      title: 'Caderninho',
+      description: 'Listas de compras e o que falta em casa.',
+      metric: `${pendingItems} ${pendingItems === 1 ? 'item pendente' : 'itens pendentes'}`,
+    },
+    {
+      target: 'interests',
+      icon: 'heart',
+      title: 'Interesses',
+      description: isCouple ? 'Produtos que queremos comprar, com link e valor.' : 'Produtos que você quer comprar, com link e valor.',
+      metric: `${wished.length} ${wished.length === 1 ? 'item' : 'itens'} · ${money(wishedTotal)}`,
+    },
+    {
+      target: 'goals',
+      icon: 'target',
+      title: 'Metas',
+      description: isCouple
+        ? 'Caixinhas do casal: viagem, reserva e o que mais quiserem juntar.'
+        : 'Caixinhas para viagem, reserva e o que mais quiser juntar.',
+      metric: goalsMetric,
+    },
   ]
 }
 

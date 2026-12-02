@@ -47,7 +47,11 @@ const TOOLS = [
       parameters: {
         type: 'object',
         properties: {
-          description: { type: 'string', description: 'Título curto; se houver itens (nota fiscal), título, dois-pontos e os itens separados por ponto e vírgula. Ex: Uber ou Compra mercado: Leite; Café.' },
+          description: {
+            type: 'string',
+            description:
+              'Título curto; se houver itens (nota fiscal), título, dois-pontos e os itens separados por ponto e vírgula. Ex: Uber ou Compra mercado: Leite; Café.',
+          },
           amount: { type: 'number', description: 'Valor em reais, positivo.' },
           direction: { type: 'string', enum: ['out', 'in'], description: 'out = gasto, in = entrada.' },
           method: { type: 'string', enum: ['debito', 'pix', 'dinheiro', 'vale'] },
@@ -67,7 +71,11 @@ const TOOLS = [
       parameters: {
         type: 'object',
         properties: {
-          target: { type: 'string', enum: ['conta', 'vr', 'flexivel'], description: 'conta = saldo na conta bancária, vr = vale refeição e alimentação, flexivel = vale combustível.' },
+          target: {
+            type: 'string',
+            enum: ['conta', 'vr', 'flexivel'],
+            description: 'conta = saldo na conta bancária, vr = vale refeição e alimentação, flexivel = vale combustível.',
+          },
           amount: { type: 'number', description: 'Saldo atual em reais.' },
         },
         required: ['target', 'amount'],
@@ -109,7 +117,11 @@ function allowedModels(): string[] {
 }
 
 function isImageList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length <= MAX_IMAGES && value.every((v) => typeof v === 'string' && v.length <= MAX_IMAGE_CHARS && IMAGE_URL.test(v))
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_IMAGES &&
+    value.every((v) => typeof v === 'string' && v.length <= MAX_IMAGE_CHARS && IMAGE_URL.test(v))
+  )
 }
 
 function parseRequest(raw: string, models: string[]): ChatRequest | null {
@@ -159,7 +171,8 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const auth = await authorize(request)
   if (auth instanceof Response) return auth
-  if (isOverLimit(`chat:${callerKey(auth.token)}`, RATE_LIMIT, RATE_WINDOW_MS)) return json(429, 'Muitas perguntas seguidas. Espere um pouco e tente de novo.')
+  if (isOverLimit(`chat:${callerKey(auth.token)}`, RATE_LIMIT, RATE_WINDOW_MS))
+    return json(429, 'Muitas perguntas seguidas. Espere um pouco e tente de novo.')
 
   const chat = parseRequest(await request.text(), allowedModels())
   if (!chat) return json(400, 'Pergunta inválida.')

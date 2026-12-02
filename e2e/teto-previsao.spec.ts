@@ -46,12 +46,24 @@ const tx = (fields: Partial<Transaction> & Pick<Transaction, 'date' | 'amount' |
   ...fields,
 })
 
-const balance = (person: string, amount: number): Balance => ({ id: crypto.randomUUID(), person, amount, created_at: '2026-11-10T12:00:00Z' })
+const balance = (person: string, amount: number): Balance => ({
+  id: crypto.randomUUID(),
+  person,
+  amount,
+  created_at: '2026-11-10T12:00:00Z',
+})
 
 /** Troca os dados do modo local por um cenário montado à mão e recarrega na Visão geral. */
 async function loadScenario(
   page: Page,
-  scenario: { transactions: Transaction[]; balances?: Balance[]; budgets?: Budget[]; cards?: Card[]; houseBills?: HouseBill[]; houseAmounts?: HouseAmount[] },
+  scenario: {
+    transactions: Transaction[]
+    balances?: Balance[]
+    budgets?: Budget[]
+    cards?: Card[]
+    houseBills?: HouseBill[]
+    houseAmounts?: HouseAmount[]
+  },
 ) {
   const data: Data = {
     people: [
@@ -189,7 +201,14 @@ test('previsão do fim do mês bate com a conta feita à mão, por pessoa e no c
       tx({ date: '2026-11-05', amount: 300, category: 'Educação', is_fixed: true }),
       // conta pendente, entrada a receber e compra no crédito que vence na fatura de novembro
       tx({ date: '2026-11-20', amount: 800, category: 'Casa', description: 'Aluguel', paid: false, created_at: '2026-11-01T12:00:00Z' }),
-      tx({ date: '2026-11-25', amount: 1000, category: 'Renda', description: 'Freela', direction: 'in', created_at: '2026-11-01T12:00:00Z' }),
+      tx({
+        date: '2026-11-25',
+        amount: 1000,
+        category: 'Renda',
+        description: 'Freela',
+        direction: 'in',
+        created_at: '2026-11-01T12:00:00Z',
+      }),
       tx({ date: '2026-11-02', amount: 90, category: 'Alimentação', method: 'credito', card_id: 'c1' }),
     ],
   })

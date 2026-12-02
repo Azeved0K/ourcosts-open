@@ -54,7 +54,12 @@ export default function MonthPicker({ month, onChange }: { month: string; onChan
       </button>
 
       {open && (
-        <div className="month-pop card" role="dialog" aria-label="Escolher mês e ano" style={{ '--pop-top': `${top ?? 72}px` } as CSSProperties}>
+        <div
+          className="month-pop card"
+          role="dialog"
+          aria-label="Escolher mês e ano"
+          style={{ '--pop-top': `${top ?? 72}px` } as CSSProperties}
+        >
           <div className="month-pop-head">
             <button className="icon-btn ghost" aria-label="Ano anterior" onClick={() => setYear(year - 1)}>
               <Icon name="left" />
@@ -81,7 +86,13 @@ export default function MonthPicker({ month, onChange }: { month: string; onChan
             })}
           </div>
           {month !== today && (
-            <button className="btn ghost month-today" onClick={() => { onChange(today); setOpen(false) }}>
+            <button
+              className="btn ghost month-today"
+              onClick={() => {
+                onChange(today)
+                setOpen(false)
+              }}
+            >
               Ir para o mês atual
             </button>
           )}

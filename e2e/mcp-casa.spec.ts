@@ -17,8 +17,12 @@ test('conta da casa pelo MCP: acha pelo nome sem acento nem caixa e avisa quando
 
 test('conta da casa pelo MCP: muda o valor mantendo o pago e exige valor quando o mês está vazio', () => {
   const previous = { amount: 750, paid: true }
-  expect(houseAmountRow('aluguel', '2026-12', { valor: 396.72 }, previous)).toEqual({ row: { bill_id: 'aluguel', month: '2026-12', amount: 396.72, paid: true } })
-  expect(houseAmountRow('aluguel', '2026-12', { paga: false }, previous)).toEqual({ row: { bill_id: 'aluguel', month: '2026-12', amount: 750, paid: false } })
+  expect(houseAmountRow('aluguel', '2026-12', { valor: 396.72 }, previous)).toEqual({
+    row: { bill_id: 'aluguel', month: '2026-12', amount: 396.72, paid: true },
+  })
+  expect(houseAmountRow('aluguel', '2026-12', { paga: false }, previous)).toEqual({
+    row: { bill_id: 'aluguel', month: '2026-12', amount: 750, paid: false },
+  })
   expect(houseAmountRow('aluguel', '2026-12', { paga: true }, null).error).toContain('informe o valor')
   expect(houseAmountRow('aluguel', '2026-12', {}, previous).error).toContain('Informe o valor ou se a conta foi paga')
 })

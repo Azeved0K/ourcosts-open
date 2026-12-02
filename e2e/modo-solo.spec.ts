@@ -17,12 +17,15 @@ async function menu(page: Page, name: string) {
 
 /** Abre o app com os dados locais trocados antes do primeiro carregamento. */
 async function openWith(page: Page, saved: object) {
-  await page.addInitScript(([key, value]) => {
-    if (!sessionStorage.getItem('dados-trocados')) {
-      localStorage.setItem(key, value)
-      sessionStorage.setItem('dados-trocados', '1')
-    }
-  }, [DEMO_KEY, JSON.stringify(saved)])
+  await page.addInitScript(
+    ([key, value]) => {
+      if (!sessionStorage.getItem('dados-trocados')) {
+        localStorage.setItem(key, value)
+        sessionStorage.setItem('dados-trocados', '1')
+      }
+    },
+    [DEMO_KEY, JSON.stringify(saved)],
+  )
   await page.goto('/')
 }
 

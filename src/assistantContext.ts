@@ -1,4 +1,15 @@
-import { accountBalance, allCategories, monthName, monthTransactions, money, summarize, voucherNow, withCardCharges, type Filter, type Line } from './lib'
+import {
+  accountBalance,
+  allCategories,
+  monthName,
+  monthTransactions,
+  money,
+  summarize,
+  voucherNow,
+  withCardCharges,
+  type Filter,
+  type Line,
+} from './lib'
 import type { Data, Method, Transaction } from './types'
 
 /** Tamanho máximo que o servidor aceita; o que passar é cortado. */

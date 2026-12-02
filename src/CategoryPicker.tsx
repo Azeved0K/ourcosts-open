@@ -34,12 +34,23 @@ export default function CategoryPicker({ options, value, onChange, allowNone = f
         Categoria
         <select aria-label="Categoria" value={selected} onChange={(e) => change(e.target.value)}>
           {allowNone && <option value={NONE}>Sem categoria</option>}
-          {shown.map((c) => <option key={c} value={c}>{c}</option>)}
+          {shown.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
           <option value={OTHER}>Outra categoria...</option>
         </select>
       </label>
       {isOther && (
-        <input autoFocus aria-label="Outra categoria" placeholder="Ex.: Beleza" maxLength={40} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+        <input
+          autoFocus
+          aria-label="Outra categoria"
+          placeholder="Ex.: Beleza"
+          maxLength={40}
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+        />
       )}
     </div>
   )

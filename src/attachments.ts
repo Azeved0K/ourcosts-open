@@ -23,7 +23,11 @@ const MAX_PDF_TEXT_CHARS = 10_000
 /** Reduz a imagem e devolve JPEG em data URL; se ficar grande demais, comprime mais. */
 async function shrinkImage(source: ImageBitmap | HTMLCanvasElement): Promise<string> {
   const longest = Math.max(source.width, source.height)
-  for (const [side, quality] of [[MAX_IMAGE_SIDE, 0.8], [1024, 0.65], [800, 0.55]] as const) {
+  for (const [side, quality] of [
+    [MAX_IMAGE_SIDE, 0.8],
+    [1024, 0.65],
+    [800, 0.55],
+  ] as const) {
     const scale = Math.min(1, side / longest)
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(source.width * scale)
@@ -74,7 +78,10 @@ async function readPdf(file: File): Promise<Attachment> {
     const content = await (await document.getPage(number)).getTextContent()
     chunks.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '))
   }
-  const text = chunks.join('\n').replace(/[ \t]+/g, ' ').trim()
+  const text = chunks
+    .join('\n')
+    .replace(/[ \t]+/g, ' ')
+    .trim()
   if (text.length >= MIN_PDF_TEXT_CHARS) {
     return { id: crypto.randomUUID(), name: file.name, images: [], text: text.slice(0, MAX_PDF_TEXT_CHARS) }
   }

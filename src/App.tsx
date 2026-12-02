@@ -1,8 +1,36 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiAvailable, DEMO_EMAIL, isCoupleReady, isDemo, loadAll, persist, resetDemo, setupCouple, supabase, type Op } from './db'
-import { addMonths, allCategories, cardCharges, currentMonth, maskDescriptions, SETTLE_PREFIX, todayDate, withCardCharges, withDay, type AdjustRow, type Filter, type Series, type VoucherKind } from './lib'
+import {
+  addMonths,
+  allCategories,
+  cardCharges,
+  currentMonth,
+  maskDescriptions,
+  SETTLE_PREFIX,
+  todayDate,
+  withCardCharges,
+  withDay,
+  type AdjustRow,
+  type Filter,
+  type Series,
+  type VoucherKind,
+} from './lib'
 import { fetchBankFeed, planBankImport } from './bankSync'
-import type { Balance, BankAccount, Budget, Card, CardInvoice, Data, Goal, GoalContribution, HouseAmount, HouseBill, Person, Transaction, WishItem } from './types'
+import type {
+  Balance,
+  BankAccount,
+  Budget,
+  Card,
+  CardInvoice,
+  Data,
+  Goal,
+  GoalContribution,
+  HouseAmount,
+  HouseBill,
+  Person,
+  Transaction,
+  WishItem,
+} from './types'
 import Icon, { type IconName } from './icons'
 import { CardModal, CardsPage } from './Cards'
 import { HouseBillModal, HousePage, type BillDraft } from './House'
@@ -24,7 +52,6 @@ import Entries from './Entries'
 import Goals from './Goals'
 import { GOAL_NAME_MAX_CHARS, nextGoalSort, sameGoalName } from './Goals'
 import { pathOfView, viewFromPath, type View } from './routes'
-
 
 const NAV_ITEMS: { view: View; icon: IconName; label: string }[] = [
   { view: 'home', icon: 'compass', label: 'Início' },
@@ -102,7 +129,12 @@ export default function App() {
   const [billModal, setBillModal] = useState<{ bill: HouseBill | null } | null>(null)
   // initial preenche uma movimentação nova; clearItems são os itens do Caderninho que saem ao salvar
   // boughtId é o interesse que vira comprado quando a movimentação é salva
-  const [txModal, setTxModal] = useState<{ transaction: Transaction | null; initial?: TransactionDraft; clearItems?: string[]; boughtId?: string } | null>(null)
+  const [txModal, setTxModal] = useState<{
+    transaction: Transaction | null
+    initial?: TransactionDraft
+    clearItems?: string[]
+    boughtId?: string
+  } | null>(null)
   const [theme, setTheme] = useState(initialTheme)
   const [menuOpen, setMenuOpen] = useState(false)
   // modo demonstração: esconder as descrições dos pagamentos (para mostrar o app a outras pessoas)
@@ -161,7 +193,10 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return
-    const firstName = (meta: Record<string, unknown> | undefined) => String(meta?.full_name ?? meta?.name ?? '').trim().split(/\s+/)[0] ?? ''
+    const firstName = (meta: Record<string, unknown> | undefined) =>
+      String(meta?.full_name ?? meta?.name ?? '')
+        .trim()
+        .split(/\s+/)[0] ?? ''
     supabase.auth.getSession().then(({ data }) => {
       setEmail(data.session?.user.email ?? null)
       setGoogleName(firstName(data.session?.user.user_metadata))
@@ -263,7 +298,12 @@ export default function App() {
     // pagar agora: entra no saldo em conta a partir deste momento (e hoje, se vencia mais adiante no mês)
     const row: Transaction = prev.paid
       ? { ...prev, paid: false }
-      : { ...prev, paid: true, created_at: new Date().toISOString(), date: prev.date > today && prev.date.slice(0, 7) === today.slice(0, 7) ? today : prev.date }
+      : {
+          ...prev,
+          paid: true,
+          created_at: new Date().toISOString(),
+          date: prev.date > today && prev.date.slice(0, 7) === today.slice(0, 7) ? today : prev.date,
+        }
     apply([{ type: 'upsertTransactions', transactions: [row] }], {
       ...data,
       transactions: data.transactions.map((t) => (t === prev ? row : t)),
@@ -293,12 +333,15 @@ export default function App() {
     const flex = make(values.flex, 'flex')
     const added = [...account, ...voucher, ...flex]
     if (added.length === 0) return
-    apply(added.map((balance) => ({ type: 'addBalance' as const, balance })), {
-      ...data,
-      balances: [...data.balances, ...account],
-      voucherBalances: [...data.voucherBalances, ...voucher],
-      flexBalances: [...data.flexBalances, ...flex],
-    })
+    apply(
+      added.map((balance) => ({ type: 'addBalance' as const, balance })),
+      {
+        ...data,
+        balances: [...data.balances, ...account],
+        voucherBalances: [...data.voucherBalances, ...voucher],
+        flexBalances: [...data.flexBalances, ...flex],
+      },
+    )
   }
 
   function setBudget(category: string, amount: number) {
@@ -358,7 +401,16 @@ export default function App() {
     const first = series.rows[0]
     const row: Transaction = prev
       ? { ...prev, amount }
-      : { ...first, id: crypto.randomUUID(), date: withDay(month, Number(first.date.slice(8))), amount, paid: false, external_id: null, duplicate_hint: null, created_at: new Date().toISOString() }
+      : {
+          ...first,
+          id: crypto.randomUUID(),
+          date: withDay(month, Number(first.date.slice(8))),
+          amount,
+          paid: false,
+          external_id: null,
+          duplicate_hint: null,
+          created_at: new Date().toISOString(),
+        }
     apply([{ type: 'upsertTransactions', transactions: [row] }], {
       ...data,
       transactions: prev ? data.transactions.map((t) => (t === prev ? row : t)) : [...data.transactions, row],
@@ -453,7 +505,10 @@ export default function App() {
     apply(ops, {
       ...data,
       // troca as que já existem (edição) e põe as novas na frente
-      transactions: [...list.filter((t) => !data.transactions.some((x) => x.id === t.id)), ...data.transactions.map((x) => (ids.has(x.id) ? list.find((t) => t.id === x.id)! : x))],
+      transactions: [
+        ...list.filter((t) => !data.transactions.some((x) => x.id === t.id)),
+        ...data.transactions.map((x) => (ids.has(x.id) ? list.find((t) => t.id === x.id)! : x)),
+      ],
       shoppingItems: data.shoppingItems.filter((i) => !clear.includes(i.id)),
       wishlist: boughtWish ? data.wishlist.map((w) => (w.id === boughtWish.id ? boughtWish : w)) : data.wishlist,
     })
@@ -464,7 +519,18 @@ export default function App() {
   function registerFromAssistant(draft: MovementProposal) {
     if (!me) return
     saveTransaction([
-      { id: crypto.randomUUID(), person: me.id, ...draft, card_id: null, installment_no: null, installment_total: null, created_at: new Date().toISOString(), paid: true, series_id: null, is_fixed: false },
+      {
+        id: crypto.randomUUID(),
+        person: me.id,
+        ...draft,
+        card_id: null,
+        installment_no: null,
+        installment_total: null,
+        created_at: new Date().toISOString(),
+        paid: true,
+        series_id: null,
+        is_fixed: false,
+      },
     ])
   }
 
@@ -482,7 +548,19 @@ export default function App() {
     const fromName = data?.people.find((p) => p.id === from)?.name
     const toName = data?.people.find((p) => p.id === to)?.name
     const date = month === currentMonth() ? new Date().toLocaleDateString('sv-SE') : `${month}-01`
-    const base = { amount, method: 'pix' as const, category: 'Casa', card_id: null, installment_no: null, installment_total: null, date, created_at: new Date().toISOString(), paid: true, series_id: null, is_fixed: false }
+    const base = {
+      amount,
+      method: 'pix' as const,
+      category: 'Casa',
+      card_id: null,
+      installment_no: null,
+      installment_total: null,
+      date,
+      created_at: new Date().toISOString(),
+      paid: true,
+      series_id: null,
+      is_fixed: false,
+    }
     saveTransaction([
       { ...base, id: crypto.randomUUID(), person: from, direction: 'out', description: `${SETTLE_PREFIX} para ${toName}` },
       { ...base, id: crypto.randomUUID(), person: to, direction: 'in', description: `${SETTLE_PREFIX} de ${fromName}` },
@@ -528,8 +606,10 @@ export default function App() {
     })
     const suspects = plan.transactions.filter((t) => t.duplicate_hint).length
     const parts = [plan.transactions.length === 1 ? '1 movimentação nova' : `${plan.transactions.length} movimentações novas`]
-    if (plan.settled.length > 0) parts.push(plan.settled.length === 1 ? '1 conta pendente quitada' : `${plan.settled.length} contas pendentes quitadas`)
-    if (plan.paidHouse.length > 0) parts.push(plan.paidHouse.length === 1 ? '1 conta da casa quitada' : `${plan.paidHouse.length} contas da casa quitadas`)
+    if (plan.settled.length > 0)
+      parts.push(plan.settled.length === 1 ? '1 conta pendente quitada' : `${plan.settled.length} contas pendentes quitadas`)
+    if (plan.paidHouse.length > 0)
+      parts.push(plan.paidHouse.length === 1 ? '1 conta da casa quitada' : `${plan.paidHouse.length} contas da casa quitadas`)
     if (suspects > 0) parts.push(`${suspects} parecem repetidas`)
     if (plan.unmappedAccounts > 0) parts.push(`${plan.unmappedAccounts} conta(s) sem dono: escolha em Ajustes`)
     if (feed.missingItems > 0) parts.push(`${feed.missingItems} banco(s) não encontrado(s) na Pluggy: confira os PLUGGY_ITEM_IDS`)
@@ -692,7 +772,9 @@ export default function App() {
             {email} não está na lista de pessoas deste painel. Adicione o e-mail na tabela
             <code> people</code> do Supabase ou entre com outra conta.
           </p>
-          <button className="btn primary" onClick={signOut}>Sair</button>
+          <button className="btn primary" onClick={signOut}>
+            Sair
+          </button>
         </div>
       </div>
     )
@@ -704,11 +786,12 @@ export default function App() {
   const realBill = (bill: HouseBill | null) => (bill && data.houseBills.find((b) => b.id === bill.id)) ?? bill
 
   // o botão Adicionar da barra de cima: em Interesses, um interesse; em Metas, uma meta; nas demais, uma movimentação
-  const addAction = view === 'interests'
-    ? { label: 'Adicionar interesse', run: () => setAddRequest((n) => n + 1) }
-    : view === 'goals'
-      ? { label: 'Adicionar meta', run: () => setAddRequest((n) => n + 1) }
-      : { label: 'Adicionar movimentação', run: () => setTxModal({ transaction: null }) }
+  const addAction =
+    view === 'interests'
+      ? { label: 'Adicionar interesse', run: () => setAddRequest((n) => n + 1) }
+      : view === 'goals'
+        ? { label: 'Adicionar meta', run: () => setAddRequest((n) => n + 1) }
+        : { label: 'Adicionar movimentação', run: () => setTxModal({ transaction: null }) }
 
   const actions: Actions = {
     togglePaid,
@@ -772,7 +855,9 @@ export default function App() {
         <div className="brand">
           <div className="avatars">
             {data.people.map((p) => (
-              <span key={p.id} className={`avatar ${p.id}`}>{p.name[0]}</span>
+              <span key={p.id} className={`avatar ${p.id}`}>
+                {p.name[0]}
+              </span>
             ))}
           </div>
           <div className="brand-text">
@@ -787,27 +872,48 @@ export default function App() {
         <nav>
           <span className="nav-label">Menu</span>
           {NAV_ITEMS.map((item) => (
-            <button key={item.view} className={view === item.view ? 'active' : ''} aria-label={item.label} title={item.label} onClick={pick(() => setView(item.view))}>
+            <button
+              key={item.view}
+              className={view === item.view ? 'active' : ''}
+              aria-label={item.label}
+              title={item.label}
+              onClick={pick(() => setView(item.view))}
+            >
               <Icon name={item.icon} /> <span className="nav-text">{item.label}</span>
             </button>
           ))}
         </nav>
 
-        {!isSolo && <nav className="sidebar-profile">
-          <span className="nav-label">De quem</span>
-          {data.people.map((p) => (
-            <button key={p.id} className={activeFilter === p.id ? 'active' : ''} aria-label={p.name} title={p.name} onClick={pick(() => setFilter(p.id))}>
-              <span className={`dot ${p.id}`} /> <span className="nav-text">{p.name}</span>
+        {!isSolo && (
+          <nav className="sidebar-profile">
+            <span className="nav-label">De quem</span>
+            {data.people.map((p) => (
+              <button
+                key={p.id}
+                className={activeFilter === p.id ? 'active' : ''}
+                aria-label={p.name}
+                title={p.name}
+                onClick={pick(() => setFilter(p.id))}
+              >
+                <span className={`dot ${p.id}`} /> <span className="nav-text">{p.name}</span>
+              </button>
+            ))}
+            <button
+              className={activeFilter === 'all' ? 'active' : ''}
+              aria-label="Casal"
+              title="Casal"
+              onClick={pick(() => setFilter('all'))}
+            >
+              <span className="dot both" /> <span className="nav-text">Casal</span>
             </button>
-          ))}
-          <button className={activeFilter === 'all' ? 'active' : ''} aria-label="Casal" title="Casal" onClick={pick(() => setFilter('all'))}>
-            <span className="dot both" /> <span className="nav-text">Casal</span>
-          </button>
-        </nav>}
+          </nav>
+        )}
 
         <div className="sidebar-foot">
           <div className="theme-row">
-            <span><Icon name={theme === 'dark' ? 'moon' : 'sun'} /> Tema</span>
+            <span>
+              <Icon name={theme === 'dark' ? 'moon' : 'sun'} /> Tema
+            </span>
             {themeToggle}
           </div>
           <div className="user">
@@ -823,12 +929,20 @@ export default function App() {
                 <input type="checkbox" checked={hideDesc} onChange={(e) => setHideDesc(e.target.checked)} />
                 Ocultar descrições
               </label>
-              <button className="btn ghost restore" onClick={() => { resetDemo(); reload() }}>
+              <button
+                className="btn ghost restore"
+                onClick={() => {
+                  resetDemo()
+                  reload()
+                }}
+              >
                 Restaurar dados de exemplo
               </button>
             </>
           ) : (
-            <button className="btn ghost" aria-label="Sair" title="Sair" onClick={signOut}><Icon name="logout" /> <span className="nav-text">Sair</span></button>
+            <button className="btn ghost" aria-label="Sair" title="Sair" onClick={signOut}>
+              <Icon name="logout" /> <span className="nav-text">Sair</span>
+            </button>
           )}
         </div>
       </aside>
@@ -836,33 +950,52 @@ export default function App() {
       <main>
         <header className="topbar card">
           <div className="month-nav">
-            <button aria-label="Mês anterior" onClick={() => setMonth(addMonths(month, -1))}><Icon name="left" size={18} /></button>
-            <button aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))}><Icon name="right" size={18} /></button>
+            <button aria-label="Mês anterior" onClick={() => setMonth(addMonths(month, -1))}>
+              <Icon name="left" size={18} />
+            </button>
+            <button aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))}>
+              <Icon name="right" size={18} />
+            </button>
             <MonthPicker month={month} onChange={setMonth} />
             {month !== currentMonth() && (
-              <button className="btn ghost" onClick={() => setMonth(currentMonth())}>Hoje</button>
+              <button className="btn ghost" onClick={() => setMonth(currentMonth())}>
+                Hoje
+              </button>
             )}
           </div>
           <div className="topbar-tools">
-            {!isSolo && <div className="profile-switch" role="group" aria-label="De quem">
-              <SlidingPill activeKey={activeFilter} />
-              {data.people.map((p) => (
-                <button key={p.id} className={activeFilter === p.id ? 'active' : ''} aria-pressed={activeFilter === p.id} onClick={() => setFilter(p.id)}>
-                  <span className={`avatar ${p.id}`}>{p.name[0]}</span> {p.name}
+            {!isSolo && (
+              <div className="profile-switch" role="group" aria-label="De quem">
+                <SlidingPill activeKey={activeFilter} />
+                {data.people.map((p) => (
+                  <button
+                    key={p.id}
+                    className={activeFilter === p.id ? 'active' : ''}
+                    aria-pressed={activeFilter === p.id}
+                    onClick={() => setFilter(p.id)}
+                  >
+                    <span className={`avatar ${p.id}`}>{p.name[0]}</span> {p.name}
+                  </button>
+                ))}
+                <button
+                  className={activeFilter === 'all' ? 'active' : ''}
+                  aria-pressed={activeFilter === 'all'}
+                  onClick={() => setFilter('all')}
+                >
+                  <span className="avatars">
+                    {data.people.map((p) => (
+                      <span key={p.id} className={`avatar ${p.id}`} />
+                    ))}
+                  </span>{' '}
+                  Casal
                 </button>
-              ))}
-              <button className={activeFilter === 'all' ? 'active' : ''} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>
-                <span className="avatars">
-                  {data.people.map((p) => (
-                    <span key={p.id} className={`avatar ${p.id}`} />
-                  ))}
-                </span>{' '}
-                Casal
-              </button>
-            </div>}
+              </div>
+            )}
             {themeToggle}
           </div>
-          <button className="btn primary" aria-label={addAction.label} onClick={addAction.run}><Icon name="plus" /> <span className="hide-sm">Adicionar</span></button>
+          <button className="btn primary" aria-label={addAction.label} onClick={addAction.run}>
+            <Icon name="plus" /> <span className="hide-sm">Adicionar</span>
+          </button>
         </header>
 
         {isDemo && (
@@ -874,7 +1007,10 @@ export default function App() {
         )}
         {error && (
           <div className="banner error" role="alert">
-            {error} <button className="btn ghost" onClick={() => setError(null)}>Fechar</button>
+            {error}{' '}
+            <button className="btn ghost" onClick={() => setError(null)}>
+              Fechar
+            </button>
           </div>
         )}
 
@@ -900,9 +1036,24 @@ export default function App() {
           ) : view === 'goals' ? (
             <Goals data={data} actions={actions} filter={activeFilter} me={me.id} addRequest={addRequest} />
           ) : view === 'assistant' ? (
-            <AssistantPage data={data} month={month} filter={activeFilter} name={me.name} chat={assistant} actions={{ togglePaid, toggleHousePaid }} onRegister={registerFromAssistant} onSetBalance={setBalanceFromAssistant} draft={assistantDraft} onDraftUsed={clearAssistantDraft} />
+            <AssistantPage
+              data={data}
+              month={month}
+              filter={activeFilter}
+              name={me.name}
+              chat={assistant}
+              actions={{ togglePaid, toggleHousePaid }}
+              onRegister={registerFromAssistant}
+              onSetBalance={setBalanceFromAssistant}
+              draft={assistantDraft}
+              onDraftUsed={clearAssistantDraft}
+            />
           ) : view === 'settings' ? (
-            <SettingsPage data={data} myEmail={email} actions={{ applyAdjustment, setSeriesAmount, addCategory, deleteCategory, updateBankAccount, updatePerson, addPartner }} />
+            <SettingsPage
+              data={data}
+              myEmail={email}
+              actions={{ applyAdjustment, setSeriesAmount, addCategory, deleteCategory, updateBankAccount, updatePerson, addPartner }}
+            />
           ) : view === 'movements' ? (
             <MovementsPage
               data={shown}

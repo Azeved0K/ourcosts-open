@@ -3,12 +3,33 @@ import BigMoney from './BigMoney'
 import CategoryPicker from './CategoryPicker'
 import Icon from './icons'
 import MovementFilters from './MovementFilters'
-import { allCategories, fmt, houseShare, invoiceMonth, isPending, METHODS, money, monthName, monthTransactions, parseMoney, shiftMonth, todayDate, touchesAccount, withDay, type Filter } from './lib'
+import {
+  allCategories,
+  fmt,
+  houseShare,
+  invoiceMonth,
+  isPending,
+  METHODS,
+  money,
+  monthName,
+  monthTransactions,
+  parseMoney,
+  shiftMonth,
+  todayDate,
+  touchesAccount,
+  withDay,
+  type Filter,
+} from './lib'
 import type { HomeTarget } from './Home'
 import type { Data, Method, Person, Transaction } from './types'
 
 /** Divide o total em parcelas mensais (em centavos; a sobra vai para a primeira), uma movimentação por mês. */
-export function installmentRows(base: Omit<Transaction, 'id' | 'created_at' | 'date' | 'amount' | 'installment_no' | 'installment_total'>, total: number, parts: number, date: string): Transaction[] {
+export function installmentRows(
+  base: Omit<Transaction, 'id' | 'created_at' | 'date' | 'amount' | 'installment_no' | 'installment_total'>,
+  total: number,
+  parts: number,
+  date: string,
+): Transaction[] {
   const cents = Math.round(total * 100)
   const each = Math.floor(cents / parts)
   const extra = cents - each * parts
@@ -31,7 +52,11 @@ const methodLabel = (m: Method) => METHODS.find((x) => x.id === m)?.label ?? m
 const PAGE_SIZE = 10
 
 /** Minúsculas e sem acento, para a busca achar "cafe" em "Café". */
-const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
 
 function dayLabel(date: string): string {
   const d = new Date(`${date}T12:00:00`)
@@ -60,21 +85,43 @@ function billRows(data: Data, month: string, filter: Filter): MovementRow[] {
     .flatMap((card): MovementRow[] => {
       const invoice = data.cardInvoices.find((i) => i.card_id === card.id && i.month === month)
       if (!invoice || invoice.amount === 0) return []
-      const bill: BillInfo = { name: `Fatura ${card.name}`, tag: 'Fatura', amount: invoice.amount, paid: invoice.paid, person: card.person, target: 'cards' }
+      const bill: BillInfo = {
+        name: `Fatura ${card.name}`,
+        tag: 'Fatura',
+        amount: invoice.amount,
+        paid: invoice.paid,
+        person: card.person,
+        target: 'cards',
+      }
       return [{ key: `fatura:${card.id}`, date: withDay(month, card.due_day ?? 31), bill }]
     })
   const house = data.houseBills.flatMap((houseBill): MovementRow[] => {
     const h = data.houseAmounts.find((x) => x.bill_id === houseBill.id && x.month === month)
     const share = filter === 'all' ? 1 : houseShare(houseBill.share, filter)
     if (!h || share <= 0) return []
-    const bill: BillInfo = { name: houseBill.name, tag: 'Casa', amount: Math.round(h.amount * share * 100) / 100, paid: h.paid, person: null, target: 'house' }
+    const bill: BillInfo = {
+      name: houseBill.name,
+      tag: 'Casa',
+      amount: Math.round(h.amount * share * 100) / 100,
+      paid: h.paid,
+      person: null,
+      target: 'house',
+    }
     return [{ key: `casa:${houseBill.id}`, date: withDay(month, houseBill.due_day ?? 31), bill }]
   })
   return [...invoices, ...house]
 }
 
 /** Aba Movimentações: tudo do mês (compras, Pix, contas fixas, rendas), mais faturas e casa só para consulta. */
-export function MovementsPage({ data, month, filter, onNew, onEdit, onOpen, onSyncBank }: {
+export function MovementsPage({
+  data,
+  month,
+  filter,
+  onNew,
+  onEdit,
+  onOpen,
+  onSyncBank,
+}: {
   data: Data
   month: string
   filter: Filter
@@ -170,7 +217,11 @@ export function MovementsPage({ data, month, filter, onNew, onEdit, onOpen, onSy
 
   function billRow(bill: BillInfo) {
     return (
-      <button className={`movement-row ${bill.paid ? '' : 'pending'}`} onClick={() => onOpen(bill.target)} title={`Abrir ${bill.tag === 'Fatura' ? 'Cartões' : 'Casa'}`}>
+      <button
+        className={`movement-row ${bill.paid ? '' : 'pending'}`}
+        onClick={() => onOpen(bill.target)}
+        title={`Abrir ${bill.tag === 'Fatura' ? 'Cartões' : 'Casa'}`}
+      >
         <span className="name">
           {filter === 'all' && bill.person && <span className={`dot ${bill.person}`} title={person(bill.person)?.name} />}
           <span>
@@ -204,20 +255,35 @@ export function MovementsPage({ data, month, filter, onNew, onEdit, onOpen, onSy
     <div className="house-page roomy">
       <section className="card">
         <h2>Movimentações</h2>
-        <p className="ov-label">Gasto em {monthName(month).toLowerCase()}{profileLabel && ` · ${profileLabel}`}</p>
+        <p className="ov-label">
+          Gasto em {monthName(month).toLowerCase()}
+          {profileLabel && ` · ${profileLabel}`}
+        </p>
         <BigMoney value={totalOut} />
         <div className="house-split">
-          <div><small className="muted">Saiu da conta</small><strong>{money(fromAccount)}</strong></div>
-          <div><small className="muted">No crédito</small><strong>{money(onCredit)}</strong></div>
-          <div><small className="muted">Entrou</small><strong className="pos">{money(totalIn)}</strong></div>
+          <div>
+            <small className="muted">Saiu da conta</small>
+            <strong>{money(fromAccount)}</strong>
+          </div>
+          <div>
+            <small className="muted">No crédito</small>
+            <strong>{money(onCredit)}</strong>
+          </div>
+          <div>
+            <small className="muted">Entrou</small>
+            <strong className="pos">{money(totalIn)}</strong>
+          </div>
         </div>
         {pendingCount > 0 && (
           <p className="muted small">
-            {pendingCount === 1 ? '1 conta pendente ou a receber fica' : `${pendingCount} contas pendentes ou a receber ficam`} fora desses totais.
+            {pendingCount === 1 ? '1 conta pendente ou a receber fica' : `${pendingCount} contas pendentes ou a receber ficam`} fora desses
+            totais.
           </p>
         )}
         <div className="cards-actions movement-actions">
-          <button className="btn primary" onClick={onNew}><Icon name="plus" /> Nova movimentação</button>
+          <button className="btn primary" onClick={onNew}>
+            <Icon name="plus" /> Nova movimentação
+          </button>
           {onSyncBank && (
             <button className="btn" onClick={syncBank} disabled={isSyncing}>
               {isSyncing ? 'Sincronizando...' : 'Sincronizar banco'}
@@ -259,7 +325,9 @@ export function MovementsPage({ data, month, filter, onNew, onEdit, onOpen, onSy
         )}
         {hasFilters && (
           <div className="movements-filter">
-            <span>{list.length} {list.length === 1 ? 'resultado' : 'resultados'}</span>
+            <span>
+              {list.length} {list.length === 1 ? 'resultado' : 'resultados'}
+            </span>
             <button
               className="linkish"
               onClick={() => {
@@ -275,28 +343,44 @@ export function MovementsPage({ data, month, filter, onNew, onEdit, onOpen, onSy
         )}
         {categoryFilter && (
           <div className="movements-filter">
-            <span>Mostrando só <strong>{categoryFilter}</strong></span>
-            <button className="linkish" onClick={() => setPickedCategory(null)}>Mostrar todas</button>
+            <span>
+              Mostrando só <strong>{categoryFilter}</strong>
+            </span>
+            <button className="linkish" onClick={() => setPickedCategory(null)}>
+              Mostrar todas
+            </button>
           </div>
         )}
-        {list.length === 0 && <p className="muted small">{hasFilters ? 'Nenhuma movimentação com esses filtros.' : 'Nenhuma movimentação neste mês.'}</p>}
+        {list.length === 0 && (
+          <p className="muted small">{hasFilters ? 'Nenhuma movimentação com esses filtros.' : 'Nenhuma movimentação neste mês.'}</p>
+        )}
         {days.map((day) => (
           <div key={day} className="movement-day">
             <h3>{dayLabel(day)}</h3>
             <ul className="list">
-              {pageItems.filter((r) => r.date === day).map((r) => (
-                <li key={r.key}>{r.transaction ? transactionRow(r.transaction) : billRow(r.bill)}</li>
-              ))}
+              {pageItems
+                .filter((r) => r.date === day)
+                .map((r) => (
+                  <li key={r.key}>{r.transaction ? transactionRow(r.transaction) : billRow(r.bill)}</li>
+                ))}
             </ul>
           </div>
         ))}
         {pageCount > 1 && (
           <nav className="pager" aria-label="Paginação das movimentações">
-            <span>Mostrando {pageFirst + 1} a {pageFirst + pageItems.length} de {list.length}</span>
+            <span>
+              Mostrando {pageFirst + 1} a {pageFirst + pageItems.length} de {list.length}
+            </span>
             <div className="pager-nav">
-              <button className="btn" disabled={page === 1} onClick={() => goToPage(page - 1)}>Anterior</button>
-              <span aria-current="page">Página {page} de {pageCount}</span>
-              <button className="btn" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>Próxima</button>
+              <button className="btn" disabled={page === 1} onClick={() => goToPage(page - 1)}>
+                Anterior
+              </button>
+              <span aria-current="page">
+                Página {page} de {pageCount}
+              </span>
+              <button className="btn" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>
+                Próxima
+              </button>
             </div>
           </nav>
         )}
@@ -308,7 +392,17 @@ export function MovementsPage({ data, month, filter, onNew, onEdit, onOpen, onSy
 /** Valores sugeridos para uma movimentação nova (ex.: total pago numa lista do Caderninho). */
 export type TransactionDraft = Pick<Transaction, 'description' | 'amount' | 'category'>
 
-export function TransactionModal({ transaction, initial, data, people, defaultPerson, defaultDate, onSave, onDelete, onClose }: {
+export function TransactionModal({
+  transaction,
+  initial,
+  data,
+  people,
+  defaultPerson,
+  defaultDate,
+  onSave,
+  onDelete,
+  onClose,
+}: {
   transaction: Transaction | null
   initial?: TransactionDraft
   data: Data
@@ -383,33 +477,59 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
       return
     }
     const seriesId = repeat > 1 ? crypto.randomUUID() : null
-    onSave(Array.from({ length: repeat }, (_, i) => ({
-      ...base,
-      id: crypto.randomUUID(),
-      created_at: now,
-      date: shiftMonth(date, i),
-      amount: value,
-      installment_no: null,
-      installment_total: null,
-      // as dos próximos meses ainda não aconteceram
-      paid: i === 0 ? isPaid : direction === 'in',
-      series_id: seriesId,
-    })))
+    onSave(
+      Array.from({ length: repeat }, (_, i) => ({
+        ...base,
+        id: crypto.randomUUID(),
+        created_at: now,
+        date: shiftMonth(date, i),
+        amount: value,
+        installment_no: null,
+        installment_total: null,
+        // as dos próximos meses ainda não aconteceram
+        paid: i === 0 ? isPaid : direction === 'in',
+        series_id: seriesId,
+      })),
+    )
   }
 
   return (
     <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="card modal" onSubmit={submit} role="dialog" aria-modal="true" aria-label={transaction ? 'Editar movimentação' : 'Nova movimentação'}>
+      <form
+        className="card modal"
+        onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-label={transaction ? 'Editar movimentação' : 'Nova movimentação'}
+      >
         <h2>{transaction ? 'Editar movimentação' : 'Nova movimentação'}</h2>
         {transaction?.duplicate_hint && (
           <div className="movements-filter">
-            <span>Veio do banco e parece repetir <strong>{transaction.duplicate_hint}</strong>. Exclua uma das duas.</span>
-            <button type="button" className="linkish" onClick={() => onSave([{ ...transaction, duplicate_hint: null }])}>Não é repetida</button>
+            <span>
+              Veio do banco e parece repetir <strong>{transaction.duplicate_hint}</strong>. Exclua uma das duas.
+            </span>
+            <button type="button" className="linkish" onClick={() => onSave([{ ...transaction, duplicate_hint: null }])}>
+              Não é repetida
+            </button>
           </div>
         )}
         <div className="seg" role="group" aria-label="Tipo">
-          <button type="button" className={direction === 'out' ? 'on' : ''} aria-pressed={direction === 'out'} onClick={() => setDirection('out')}>Saída</button>
-          <button type="button" className={direction === 'in' ? 'on' : ''} aria-pressed={direction === 'in'} onClick={() => setDirection('in')}>Entrada</button>
+          <button
+            type="button"
+            className={direction === 'out' ? 'on' : ''}
+            aria-pressed={direction === 'out'}
+            onClick={() => setDirection('out')}
+          >
+            Saída
+          </button>
+          <button
+            type="button"
+            className={direction === 'in' ? 'on' : ''}
+            aria-pressed={direction === 'in'}
+            onClick={() => setDirection('in')}
+          >
+            Entrada
+          </button>
         </div>
         <label>
           Descrição
@@ -427,14 +547,22 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
           <label>
             De quem
             <select value={person} onChange={(e) => setPerson(e.target.value)}>
-              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
             </select>
           </label>
         </div>
         <label>
           Forma de pagamento
           <select value={method} onChange={(e) => setMethod(e.target.value as Method)}>
-            {METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            {METHODS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
           </select>
         </label>
         {canSplit && (
@@ -442,11 +570,16 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
             Parcelas
             <select value={installments} onChange={(e) => setInstallments(Number(e.target.value))}>
               <option value={1}>À vista</option>
-              {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}x</option>)}
+              {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => (
+                <option key={n} value={n}>
+                  {n}x
+                </option>
+              ))}
             </select>
             {parts > 1 && total != null && total > 0 && (
               <small className="muted">
-                {parts}x de {money(Math.floor((total * 100) / parts) / 100)}, uma por mês a partir de {monthName(date.slice(0, 7)).toLowerCase()}
+                {parts}x de {money(Math.floor((total * 100) / parts) / 100)}, uma por mês a partir de{' '}
+                {monthName(date.slice(0, 7)).toLowerCase()}
               </small>
             )}
           </label>
@@ -456,17 +589,29 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
             Cartão
             <select value={cardId} onChange={(e) => setCardId(e.target.value)}>
               <option value="">Sem cartão definido</option>
-              {cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {cards.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
             </select>
             {cardId && /^\d{4}-\d{2}-\d{2}$/.test(date) && (
-              <small className="muted">Entra na fatura de {invoiceLabel(invoiceMonth(cards.find((c) => c.id === cardId), date))}</small>
+              <small className="muted">
+                Entra na fatura de{' '}
+                {invoiceLabel(
+                  invoiceMonth(
+                    cards.find((c) => c.id === cardId),
+                    date,
+                  ),
+                )}
+              </small>
             )}
           </label>
         )}
         {canBeOutside && (
           <label className="switch">
-            <input type="checkbox" checked={outsideAccount} onChange={(e) => setOutsideAccount(e.target.checked)} />
-            É de outra conta (ex.: conta de outro banco): não mexe no saldo em conta
+            <input type="checkbox" checked={outsideAccount} onChange={(e) => setOutsideAccount(e.target.checked)} />É de outra conta (ex.:
+            conta de outro banco): não mexe no saldo em conta
           </label>
         )}
         <CategoryPicker options={allCategories(data)} value={category} onChange={(c) => setCategory(c ?? '')} />
@@ -487,11 +632,16 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
             Repetir
             <select value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}>
               <option value={1}>Não repete</option>
-              {Array.from({ length: 59 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>Todo mês, por {n} meses</option>)}
+              {Array.from({ length: 59 }, (_, i) => i + 2).map((n) => (
+                <option key={n} value={n}>
+                  Todo mês, por {n} meses
+                </option>
+              ))}
             </select>
             {repeat > 1 && (
               <small className="muted">
-                Uma por mês a partir de {monthName(date.slice(0, 7)).toLowerCase()}; {direction === 'in' ? 'cada uma conta como recebida na data' : 'as dos próximos meses ficam pendentes'}
+                Uma por mês a partir de {monthName(date.slice(0, 7)).toLowerCase()};{' '}
+                {direction === 'in' ? 'cada uma conta como recebida na data' : 'as dos próximos meses ficam pendentes'}
               </small>
             )}
           </label>
@@ -502,10 +652,18 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
             Aplicar também às próximas {following.length} deste lançamento
           </label>
         )}
-        {error && <p className="neg" role="alert">{error}</p>}
+        {error && (
+          <p className="neg" role="alert">
+            {error}
+          </p>
+        )}
         <div className="modal-foot">
           {transaction && (
-            <button type="button" className="btn danger" onClick={() => confirm(`Excluir "${transaction.description}"?`) && onDelete([transaction.id])}>
+            <button
+              type="button"
+              className="btn danger"
+              onClick={() => confirm(`Excluir "${transaction.description}"?`) && onDelete([transaction.id])}
+            >
               Excluir
             </button>
           )}
@@ -513,13 +671,18 @@ export function TransactionModal({ transaction, initial, data, people, defaultPe
             <button
               type="button"
               className="btn danger"
-              onClick={() => confirm(`Excluir "${transaction.description}" e as próximas ${following.length}?`) && onDelete([transaction.id, ...following.map((t) => t.id)])}
+              onClick={() =>
+                confirm(`Excluir "${transaction.description}" e as próximas ${following.length}?`) &&
+                onDelete([transaction.id, ...following.map((t) => t.id)])
+              }
             >
               Excluir esta e as próximas
             </button>
           )}
           <span className="grow" />
-          <button type="button" className="btn ghost" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
           <button className="btn primary">Salvar</button>
         </div>
       </form>

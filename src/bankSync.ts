@@ -33,8 +33,10 @@ function syncFrom(data: Data): string {
 export function freshAccounts(data: Data): string[] {
   const imported = data.transactions.filter((t) => t.external_id)
   const hasImported = (account: BankAccount) =>
-    imported.some((t) =>
-      t.person === account.person && (account.kind === 'CREDIT' ? t.method === 'credito' && t.card_id === account.card_id : t.method !== 'credito'),
+    imported.some(
+      (t) =>
+        t.person === account.person &&
+        (account.kind === 'CREDIT' ? t.method === 'credito' && t.card_id === account.card_id : t.method !== 'credito'),
     )
   return data.bankAccounts.filter((a) => a.person && !hasImported(a)).map((a) => a.id)
 }
@@ -83,11 +85,7 @@ function findPending(data: Data, t: BankFeedTransaction, person: string, claimed
   )
 }
 
-const plainText = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+const plainText = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** Conta da aba Casa do mês que o banco pagou: valor do total ou da parte da pessoa, e categoria Casa ou o nome da conta na descrição. */
 function findHouseBill(data: Data, t: BankFeedTransaction, person: string, claimed: Set<string>): HouseAmount | undefined {

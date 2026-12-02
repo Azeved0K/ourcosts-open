@@ -1,7 +1,21 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import type { HomeTarget } from './Home'
 import Icon from './icons'
-import { addMonths, entersEntries, fmt, houseShare, isPending, isPlanned, METHODS, monthName, monthShort, parseMoney, summarize, todayDate, type Filter } from './lib'
+import {
+  addMonths,
+  entersEntries,
+  fmt,
+  houseShare,
+  isPending,
+  isPlanned,
+  METHODS,
+  monthName,
+  monthShort,
+  parseMoney,
+  summarize,
+  todayDate,
+  type Filter,
+} from './lib'
 import type { Data, Method, Transaction } from './types'
 
 interface StaticValue {
@@ -127,7 +141,9 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
       <td key={months[i]} className={v?.paid ? 'paid' : ''}>
         <div className="cellwrap">
           <span className="cell static">{v ? fmt(v.amount) : '–'}</span>
-          <span className="paid-mark" aria-label={v?.paid ? 'Pago' : undefined}>{v?.paid ? <Icon name="check" size={14} /> : null}</span>
+          <span className="paid-mark" aria-label={v?.paid ? 'Pago' : undefined}>
+            {v?.paid ? <Icon name="check" size={14} /> : null}
+          </span>
         </div>
       </td>
     ))
@@ -147,7 +163,9 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
         <tr className="house-row group-row">
           <th scope="row">
             <button className="rowname group-toggle" aria-expanded={isOpen} onClick={() => toggle(id)}>
-              <span className={`group-chevron ${isOpen ? 'open' : ''}`}><Icon name="chevronDown" size={14} /></span>
+              <span className={`group-chevron ${isOpen ? 'open' : ''}`}>
+                <Icon name="chevronDown" size={14} />
+              </span>
               {label}
               <em className="tag">{tag}</em>
             </button>
@@ -194,7 +212,9 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
               <span className="rowname static">
                 {filter === 'all' && <span className={`dot ${t.person}`} title={personName(t.person)} />}
                 {t.description}
-                <small>{t.date.slice(8, 10)}/{t.date.slice(5, 7)} · {methodLabel(t.method)}</small>
+                <small>
+                  {t.date.slice(8, 10)}/{t.date.slice(5, 7)} · {methodLabel(t.method)}
+                </small>
               </span>
             </th>
             {staticCells(txValues(t))}
@@ -271,7 +291,9 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
     <tr className={`total ${cls}`}>
       <th scope="row">{label}</th>
       {months.map((m, i) => (
-        <td key={m} className={pick(i) < 0 ? 'neg' : ''}>{fmt(pick(i))}</td>
+        <td key={m} className={pick(i) < 0 ? 'neg' : ''}>
+          {fmt(pick(i))}
+        </td>
       ))}
     </tr>
   )
@@ -281,10 +303,16 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
       <div className="table-head">
         <h2>Lançamentos de {span === 1 ? monthName(month).toLowerCase() : `${monthShort(month)} a ${monthShort(months[5])}`}</h2>
         <div className="table-tools">
-          <button className="linkish" onClick={() => onOpen('movements')}>Lançar ou editar em Movimentações</button>
+          <button className="linkish" onClick={() => onOpen('movements')}>
+            Lançar ou editar em Movimentações
+          </button>
           <div className="seg span-toggle" role="group" aria-label="Período">
-            <button className={span === 1 ? 'on' : ''} aria-pressed={span === 1} onClick={() => setSpan(1)}>Mês</button>
-            <button className={span === 6 ? 'on' : ''} aria-pressed={span === 6} onClick={() => setSpan(6)}>6 meses</button>
+            <button className={span === 1 ? 'on' : ''} aria-pressed={span === 1} onClick={() => setSpan(1)}>
+              Mês
+            </button>
+            <button className={span === 6 ? 'on' : ''} aria-pressed={span === 6} onClick={() => setSpan(6)}>
+              6 meses
+            </button>
           </div>
         </div>
       </div>
@@ -296,7 +324,9 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
               {months.map((m) => (
                 <th key={m} scope="col">
                   {span === 1 ? (
-                    <span className="th-paid"><span className="sr-only">Valor e </span>Pago</span>
+                    <span className="th-paid">
+                      <span className="sr-only">Valor e </span>Pago
+                    </span>
                   ) : (
                     monthShort(m)
                   )}
@@ -305,14 +335,18 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
             </tr>
           </thead>
           <tbody>
-            <tr className="group"><th colSpan={7}>Despesas</th></tr>
+            <tr className="group">
+              <th colSpan={7}>Despesas</th>
+            </tr>
             {/* ordem: contas previstas (fixas primeiro), categorias das avulsas, faturas e casa */}
             {planRows('out')}
             {categoryGroups('out')}
             {cardsGroup}
             {houseGroup}
             {total('Total gastos', (i) => sums[i].expenses)}
-            <tr className="group"><th colSpan={7}>Rendas</th></tr>
+            <tr className="group">
+              <th colSpan={7}>Rendas</th>
+            </tr>
             {planRows('in')}
             {categoryGroups('in')}
             {total('Renda total', (i) => sums[i].income)}

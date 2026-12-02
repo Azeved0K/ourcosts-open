@@ -9,7 +9,14 @@ import { allCategories, currentMonth, METHODS, money, monthName, summarize, type
 import { MascotStage, type MascotMood } from './Mascot'
 import type { Data } from './types'
 import { useDictation } from './useDictation'
-import { BALANCE_NAME, stripThinking, type AssistantChat, type BalanceTarget, type ChatMessage, type MovementProposal } from './useAssistant'
+import {
+  BALANCE_NAME,
+  stripThinking,
+  type AssistantChat,
+  type BalanceTarget,
+  type ChatMessage,
+  type MovementProposal,
+} from './useAssistant'
 
 const MAX_QUESTION_CHARS = 1_000
 const HAPPY_MS = 2_500
@@ -124,7 +131,18 @@ interface AssistantPageProps {
 }
 
 /** Aba Assistente: chat com modelos da NVIDIA, que enxerga os números do mês aberto e propõe lançamentos. */
-export function AssistantPage({ data, month, filter, name, chat, actions, onRegister, onSetBalance, draft = '', onDraftUsed }: AssistantPageProps) {
+export function AssistantPage({
+  data,
+  month,
+  filter,
+  name,
+  chat,
+  actions,
+  onRegister,
+  onSetBalance,
+  draft = '',
+  onDraftUsed,
+}: AssistantPageProps) {
   const [question, setQuestion] = useState(draft)
   const [isHappy, setIsHappy] = useState(false)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
@@ -133,7 +151,22 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
   const [localError, setLocalError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
-  const { messages, conversations, conversationId, isStreaming, error, models, model, setModel, send, stop, clear, select, remove, resolveProposal } = chat
+  const {
+    messages,
+    conversations,
+    conversationId,
+    isStreaming,
+    error,
+    models,
+    model,
+    setModel,
+    send,
+    stop,
+    clear,
+    select,
+    remove,
+    resolveProposal,
+  } = chat
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
@@ -263,14 +296,17 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
   }
 
   function removeConversation(conversation: Conversation) {
-    if (confirm(`Excluir a conversa "${conversation.title}"?${isCouple ? ' Isso apaga para o casal inteiro.' : ''}`)) remove(conversation.id)
+    if (confirm(`Excluir a conversa "${conversation.title}"?${isCouple ? ' Isso apaga para o casal inteiro.' : ''}`))
+      remove(conversation.id)
   }
 
   if (!apiAvailable) {
     return (
       <section className="card empty">
         <h2>Assistente indisponível no modo demonstração</h2>
-        <p className="muted">O assistente precisa do login do Supabase para liberar o acesso. Configure o Supabase (veja o README) para usar o chat.</p>
+        <p className="muted">
+          O assistente precisa do login do Supabase para liberar o acesso. Configure o Supabase (veja o README) para usar o chat.
+        </p>
       </section>
     )
   }
@@ -285,9 +321,10 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
   function suggestions(): Suggestion[] {
     const summary = summarize(data, month, filter)
     const today = new Date().getDate()
-    const late = month === currentMonth()
-      ? summary.expenseLines.find((l) => !l.movement && !l.paid && (l.item.due_day ?? 0) > 0 && l.item.due_day! < today)
-      : undefined
+    const late =
+      month === currentMonth()
+        ? summary.expenseLines.find((l) => !l.movement && !l.paid && (l.item.due_day ?? 0) > 0 && l.item.due_day! < today)
+        : undefined
     const label = monthName(month).toLowerCase()
     const list: Suggestion[] = []
     if (late) {
@@ -298,10 +335,14 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
         run: () => markPaid(late),
       })
     }
-    const result = summary.balance < 0 ? `Por que ${label} fechou ${money(-summary.balance)} no negativo?` : `Quanto ainda dá para gastar em ${label}?`
+    const result =
+      summary.balance < 0 ? `Por que ${label} fechou ${money(-summary.balance)} no negativo?` : `Quanto ainda dá para gastar em ${label}?`
     list.push({ label: result, run: () => ask(result) })
     list.push({ label: 'Quais foram as maiores despesas do mês?', run: () => ask('Quais foram as maiores despesas do mês?') })
-    list.push({ label: 'Registrar um gasto: "R$ 30 no Pix de Uber"', run: () => ask('Registre um gasto de R$ 30 no Pix de Uber, em Transporte.') })
+    list.push({
+      label: 'Registrar um gasto: "R$ 30 no Pix de Uber"',
+      run: () => ask('Registre um gasto de R$ 30 no Pix de Uber, em Transporte.'),
+    })
     return list
   }
 
@@ -323,7 +364,12 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
           <button className="btn primary assistant-new" disabled={isStreaming || messages.length === 0} onClick={startNew}>
             <Icon name="plus" /> Nova conversa
           </button>
-          <button className="btn assistant-toggle" aria-expanded={isHistoryOpen} aria-controls="assistant-history" onClick={() => setIsHistoryOpen(!isHistoryOpen)}>
+          <button
+            className="btn assistant-toggle"
+            aria-expanded={isHistoryOpen}
+            aria-controls="assistant-history"
+            onClick={() => setIsHistoryOpen(!isHistoryOpen)}
+          >
             Conversas ({conversations.length}) <Icon name="chevronDown" size={14} />
           </button>
         </div>
@@ -337,14 +383,24 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
                 <ul className="assistant-history">
                   {group.items.map((c) => (
                     <li key={c.id} className={c.id === conversationId ? 'active' : ''}>
-                      <button className="assistant-history-open" disabled={isStreaming} aria-current={c.id === conversationId} onClick={() => openConversation(c.id)}>
+                      <button
+                        className="assistant-history-open"
+                        disabled={isStreaming}
+                        aria-current={c.id === conversationId}
+                        onClick={() => openConversation(c.id)}
+                      >
                         <span>{c.title}</span>
                         <small className="assistant-history-meta">
                           {opener(c) && <span className={`dot ${opener(c)?.id}`} />}
                           {opener(c)?.name ?? 'Alguém'}
                         </small>
                       </button>
-                      <button className="icon-btn ghost" aria-label={`Excluir conversa ${c.title}`} disabled={isStreaming} onClick={() => removeConversation(c)}>
+                      <button
+                        className="icon-btn ghost"
+                        aria-label={`Excluir conversa ${c.title}`}
+                        disabled={isStreaming}
+                        onClick={() => removeConversation(c)}
+                      >
                         <Icon name="x" size={14} />
                       </button>
                     </li>
@@ -378,7 +434,12 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
               <div className="assistant-suggestions">
                 <span className="assistant-suggestions-title">Sugestões para {monthName(month).toLowerCase()}</span>
                 {suggestions().map((item) => (
-                  <button key={item.label} className={`assistant-suggestion ${item.alert ? 'late' : ''}`} disabled={isStreaming} onClick={item.run}>
+                  <button
+                    key={item.label}
+                    className={`assistant-suggestion ${item.alert ? 'late' : ''}`}
+                    disabled={isStreaming}
+                    onClick={item.run}
+                  >
                     <span>
                       {item.alert && <b>{item.alert}</b>} {item.label}
                     </span>
@@ -415,7 +476,12 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
               {attachments.map((a) => (
                 <li key={a.id}>
                   <span>{a.name}</span>
-                  <button type="button" className="icon-btn ghost" aria-label={`Remover ${a.name}`} onClick={() => setAttachments(attachments.filter((x) => x.id !== a.id))}>
+                  <button
+                    type="button"
+                    className="icon-btn ghost"
+                    aria-label={`Remover ${a.name}`}
+                    onClick={() => setAttachments(attachments.filter((x) => x.id !== a.id))}
+                  >
                     <Icon name="x" size={12} />
                   </button>
                 </li>
@@ -438,7 +504,13 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
           <div className="assistant-composer-bar">
             <div className="assistant-composer-left">
               <input ref={fileInput} type="file" hidden multiple accept={ACCEPTED_TYPES} aria-label="Anexar arquivos" onChange={addFiles} />
-              <button type="button" className="assistant-round" aria-label="Anexar foto ou PDF" disabled={isStreaming || isPreparing} onClick={() => fileInput.current?.click()}>
+              <button
+                type="button"
+                className="assistant-round"
+                aria-label="Anexar foto ou PDF"
+                disabled={isStreaming || isPreparing}
+                onClick={() => fileInput.current?.click()}
+              >
                 <Icon name="paperclip" size={18} />
               </button>
               {dictation.isSupported && (
@@ -471,14 +543,27 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
                 <Icon name="x" size={18} />
               </button>
             ) : (
-              <button type="submit" className="assistant-send" aria-label="Enviar" disabled={isPreparing || (!question.trim() && attachments.length === 0)}>
+              <button
+                type="submit"
+                className="assistant-send"
+                aria-label="Enviar"
+                disabled={isPreparing || (!question.trim() && attachments.length === 0)}
+              >
                 <Icon name="send" size={18} />
               </button>
             )}
           </div>
           {isPreparing && <small className="muted">Lendo o anexo...</small>}
-          {dictation.isListening && <small className="muted" role="status">Ouvindo... toque no microfone para parar.</small>}
-          {dictation.isTranscribing && <small className="muted" role="status">Transcrevendo o áudio...</small>}
+          {dictation.isListening && (
+            <small className="muted" role="status">
+              Ouvindo... toque no microfone para parar.
+            </small>
+          )}
+          {dictation.isTranscribing && (
+            <small className="muted" role="status">
+              Transcrevendo o áudio...
+            </small>
+          )}
           {attachments.some((a) => a.images.length > 0) && (
             <small className="muted">Com foto, o assistente usa um modelo que lê imagens, mesmo que outro esteja escolhido.</small>
           )}

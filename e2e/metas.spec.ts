@@ -113,12 +113,15 @@ test('card Metas do Início mostra o guardado e abre a aba Metas', async ({ page
 })
 
 test('atalhos do Início ficam em 2 linhas de 4 no desktop e em 1 coluna no celular', async ({ page }) => {
-  const boxes = await page.getByLabel('Atalhos').getByRole('button').evaluateAll((cards) =>
-    cards.map((card) => {
-      const rect = card.getBoundingClientRect()
-      return { top: Math.round(rect.top), left: Math.round(rect.left) }
-    }),
-  )
+  const boxes = await page
+    .getByLabel('Atalhos')
+    .getByRole('button')
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const rect = card.getBoundingClientRect()
+        return { top: Math.round(rect.top), left: Math.round(rect.left) }
+      }),
+    )
   expect(boxes).toHaveLength(8)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 

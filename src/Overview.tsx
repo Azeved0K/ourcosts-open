@@ -9,7 +9,26 @@ import Icon from './icons'
 import MonthReview from './MonthReview'
 import SubscriptionsBox from './SubscriptionsBox'
 import { CardFace, nextInvoices } from './Cards'
-import { addMonths, cashIncome, currentMonth, houseMonth, housePurchases, houseShare, hasVoucher, latestBalance, money, monthName, monthShort, monthTopSpends, movementsSince, SETTLE_PREFIX, summarize, voucherNow, type Filter, type Line } from './lib'
+import {
+  addMonths,
+  cashIncome,
+  currentMonth,
+  houseMonth,
+  housePurchases,
+  houseShare,
+  hasVoucher,
+  latestBalance,
+  money,
+  monthName,
+  monthShort,
+  monthTopSpends,
+  movementsSince,
+  SETTLE_PREFIX,
+  summarize,
+  voucherNow,
+  type Filter,
+  type Line,
+} from './lib'
 import type { Card, Data, Transaction } from './types'
 
 interface Props {
@@ -85,7 +104,19 @@ export default function Overview({ data, month, filter, actions, onMonth, onEdit
 }
 
 /** Resultado do mês (renda menos gastos) e quanto deve sobrar na conta. */
-function MonthSummary({ data, month, filter, monthLabel, onUpdate }: { data: Data; month: string; filter: Filter; monthLabel: string; onUpdate: () => void }) {
+function MonthSummary({
+  data,
+  month,
+  filter,
+  monthLabel,
+  onUpdate,
+}: {
+  data: Data
+  month: string
+  filter: Filter
+  monthLabel: string
+  onUpdate: () => void
+}) {
   const s = summarize(data, month, filter)
   const ids = filter === 'all' ? data.people.map((p) => p.id) : [filter]
   const today = ids.reduce((t, id) => {
@@ -110,7 +141,9 @@ function MonthSummary({ data, month, filter, monthLabel, onUpdate }: { data: Dat
     <section className="card ov-summary">
       <div className="category-head">
         <h2>Resumo de {monthLabel}</h2>
-        <button type="button" className="btn primary" onClick={onUpdate}>Atualizar saldos</button>
+        <button type="button" className="btn primary" onClick={onUpdate}>
+          Atualizar saldos
+        </button>
       </div>
       <div className="ov-summary-grid">
         <div>
@@ -145,22 +178,57 @@ function MonthSummary({ data, month, filter, monthLabel, onUpdate }: { data: Dat
         {over > 0 && s.income > 0 && <i className="ov-meter-mark" style={{ left: `${pct(s.income, scale)}%` }} aria-hidden="true" />}
       </div>
       <dl className="ov-legend">
-        <div><dt><i className="seg-income" />Renda</dt><dd>{money(s.income)}</dd></div>
-        <div><dt><i className="seg-paid" />Já pago</dt><dd>{money(s.paid)}</dd></div>
-        <div><dt><i className="seg-unpaid" />Falta pagar</dt><dd>{money(s.unpaid)}</dd></div>
+        <div>
+          <dt>
+            <i className="seg-income" />
+            Renda
+          </dt>
+          <dd>{money(s.income)}</dd>
+        </div>
+        <div>
+          <dt>
+            <i className="seg-paid" />
+            Já pago
+          </dt>
+          <dd>{money(s.paid)}</dd>
+        </div>
+        <div>
+          <dt>
+            <i className="seg-unpaid" />
+            Falta pagar
+          </dt>
+          <dd>{money(s.unpaid)}</dd>
+        </div>
         {over > 0 ? (
-          <div><dt><i className="seg-over" />Acima da renda</dt><dd className="neg">{money(over)}</dd></div>
+          <div>
+            <dt>
+              <i className="seg-over" />
+              Acima da renda
+            </dt>
+            <dd className="neg">{money(over)}</dd>
+          </div>
         ) : (
-          <div><dt><i className="seg-left" />Sobra</dt><dd className="pos">{money(left)}</dd></div>
+          <div>
+            <dt>
+              <i className="seg-left" />
+              Sobra
+            </dt>
+            <dd className="pos">{money(left)}</dd>
+          </div>
         )}
-
       </dl>
     </section>
   )
 }
 
 /** Faixa "Precisa de atenção": contas vencidas. */
-function Attention({ lines, data, month, filter, actions }: {
+function Attention({
+  lines,
+  data,
+  month,
+  filter,
+  actions,
+}: {
   lines: Line[]
   data: Data
   month: string
@@ -188,7 +256,9 @@ function Attention({ lines, data, month, filter, actions }: {
                 {filter === 'all' && ` · ${owner(l.item.person)}`}
               </p>
             </div>
-            <button className="btn" onClick={() => markPaid(l)}>Marcar paga</button>
+            <button className="btn" onClick={() => markPaid(l)}>
+              Marcar paga
+            </button>
           </div>
         )
       })}
@@ -197,13 +267,7 @@ function Attention({ lines, data, month, filter, actions }: {
 }
 
 /** Contas pendentes do mês, filtráveis por dia de vencimento. As pagas ficam recolhidas. */
-function Bills({ lines, data, month, filter, actions }: {
-  lines: Line[]
-  data: Data
-  month: string
-  filter: Filter
-  actions: Actions
-}) {
+function Bills({ lines, data, month, filter, actions }: { lines: Line[]; data: Data; month: string; filter: Filter; actions: Actions }) {
   const [picked, setPicked] = useState<{ month: string; day: number } | null>(null)
   const [showPaid, setShowPaid] = useState(false)
   const chipsRef = useRef<HTMLDivElement>(null)
@@ -299,7 +363,9 @@ function Bills({ lines, data, month, filter, actions }: {
                 >
                   <strong>{d ? dd(d) : 'S/D'}</strong>
                   <span className="pips" aria-label={`${n} ${n === 1 ? 'conta' : 'contas'}`}>
-                    {Array.from({ length: Math.min(n, 5) }, (_, k) => <i key={k} />)}
+                    {Array.from({ length: Math.min(n, 5) }, (_, k) => (
+                      <i key={k} />
+                    ))}
                   </span>
                 </button>
               )
@@ -334,7 +400,14 @@ function Bills({ lines, data, month, filter, actions }: {
 }
 
 /** Resultado dos próximos 4 meses em barras (acima ou abaixo de zero) e o que entrou no mês. */
-function NextMonths({ data, month, filter, incomeLines, monthLabel, onMonth }: {
+function NextMonths({
+  data,
+  month,
+  filter,
+  incomeLines,
+  monthLabel,
+  onMonth,
+}: {
   data: Data
   month: string
   filter: Filter
@@ -359,7 +432,11 @@ function NextMonths({ data, month, filter, incomeLines, monthLabel, onMonth }: {
           <button
             key={p.month}
             className={`ov-bar ${p.value < 0 ? 'down' : 'up'} ${i === 0 ? 'on' : ''}`}
-            style={{ gridColumn: i + 1, gridRow: p.value < 0 ? 2 : 1, height: `${(Math.abs(p.value) / ((p.value < 0 ? bottom : top) || 1)) * 100}%` }}
+            style={{
+              gridColumn: i + 1,
+              gridRow: p.value < 0 ? 2 : 1,
+              height: `${(Math.abs(p.value) / ((p.value < 0 ? bottom : top) || 1)) * 100}%`,
+            }}
             onClick={() => onMonth(p.month)}
             aria-label={`${monthShort(p.month)}: ${money(p.value)}`}
           />
@@ -390,7 +467,14 @@ function NextMonths({ data, month, filter, incomeLines, monthLabel, onMonth }: {
 }
 
 /** Cartões lado a lado e as próximas faturas do escolhido. */
-function CardsCompact({ data, cards, month, onMonth, onEdit, onManage }: {
+function CardsCompact({
+  data,
+  cards,
+  month,
+  onMonth,
+  onEdit,
+  onManage,
+}: {
   data: Data
   cards: Card[]
   month: string
@@ -399,7 +483,10 @@ function CardsCompact({ data, cards, month, onMonth, onEdit, onManage }: {
   onManage: () => void
 }) {
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const index = Math.max(0, cards.findIndex((c) => c.id === pickedId))
+  const index = Math.max(
+    0,
+    cards.findIndex((c) => c.id === pickedId),
+  )
   const card = cards[index]
   const track = useRef<HTMLDivElement>(null)
   // a seta troca o cartão; aqui o carrossel rola até ele
@@ -435,19 +522,31 @@ function CardsCompact({ data, cards, month, onMonth, onEdit, onManage }: {
     <section className="card ov-col">
       <div className="ov-head">
         <h2>Cartões</h2>
-        {card && <button className="linkish" onClick={onManage}>Gerenciar</button>}
+        {card && (
+          <button className="linkish" onClick={onManage}>
+            Gerenciar
+          </button>
+        )}
       </div>
       {!card ? (
         <div className="cards-empty">
           <p className="muted small">Cadastre seus cartões e ligue cada um à despesa da fatura.</p>
-          <button className="btn primary" onClick={() => onEdit(null)}>Adicionar cartão</button>
+          <button className="btn primary" onClick={() => onEdit(null)}>
+            Adicionar cartão
+          </button>
         </div>
       ) : (
         <>
           <div className="ov-carousel">
             <div className="ov-cards" ref={track} onScroll={onScroll}>
               {cards.map((c) => (
-                <button key={c.id} className="ov-card" aria-pressed={c.id === card.id} aria-label={`Cartão ${c.name}`} onClick={() => setPickedId(c.id)}>
+                <button
+                  key={c.id}
+                  className="ov-card"
+                  aria-pressed={c.id === card.id}
+                  aria-label={`Cartão ${c.name}`}
+                  onClick={() => setPickedId(c.id)}
+                >
                   <CardFace card={c} data={data} month={month} />
                 </button>
               ))}
@@ -457,7 +556,12 @@ function CardsCompact({ data, cards, month, onMonth, onEdit, onManage }: {
                 <button className="ov-arrow prev" aria-label="Cartão anterior" disabled={index === 0} onClick={() => go(index - 1)}>
                   <Icon name="left" />
                 </button>
-                <button className="ov-arrow next" aria-label="Próximo cartão" disabled={index === cards.length - 1} onClick={() => go(index + 1)}>
+                <button
+                  className="ov-arrow next"
+                  aria-label="Próximo cartão"
+                  disabled={index === cards.length - 1}
+                  onClick={() => go(index + 1)}
+                >
                   <Icon name="right" />
                 </button>
               </>
@@ -500,7 +604,9 @@ function TopSpends({ data, month, filter, onOpen }: { data: Data; month: string;
                 <button className="top-spend" onClick={() => onOpen('movements')}>
                   <span className="top-spend-name">
                     {t.description}
-                    <small>{t.date.slice(8, 10)}/{t.date.slice(5, 7)} · {t.category}</small>
+                    <small>
+                      {t.date.slice(8, 10)}/{t.date.slice(5, 7)} · {t.category}
+                    </small>
                   </span>
                   <strong>{money(t.amount)}</strong>
                 </button>
@@ -509,7 +615,9 @@ function TopSpends({ data, month, filter, onOpen }: { data: Data; month: string;
           </ol>
           {top.items.length > 1 && (
             <div className="top-spends-foot">
-              <span className="muted">Esses {top.items.length} somam {Math.round(pct(top.total, top.monthTotal))}% do gasto do mês</span>
+              <span className="muted">
+                Esses {top.items.length} somam {Math.round(pct(top.total, top.monthTotal))}% do gasto do mês
+              </span>
               <strong>{money(top.total)}</strong>
             </div>
           )}
@@ -524,7 +632,17 @@ const TOP_EXPENSES = 5
 const EXPENSE_TONES = 6
 
 /** Despesas do mês por categoria, com as faturas de cartão numa linha própria. */
-function MonthExpenses({ data, lines, filter, onOpen }: { data: Data; lines: Line[]; filter: Filter; onOpen: (target: HomeTarget) => void }) {
+function MonthExpenses({
+  data,
+  lines,
+  filter,
+  onOpen,
+}: {
+  data: Data
+  lines: Line[]
+  filter: Filter
+  onOpen: (target: HomeTarget) => void
+}) {
   const groups = new Map<string, { value: number; isUncategorized: boolean }>()
   for (const l of lines) {
     const named = l.movement ?? (l.house ? 'Casa' : l.card ? 'Faturas de cartão' : l.item.category)
@@ -546,18 +664,24 @@ function MonthExpenses({ data, lines, filter, onOpen }: { data: Data; lines: Lin
     <section className="card ov-expenses">
       <div className="ov-head">
         <h2>Despesas do mês</h2>
-        <button className="linkish" onClick={() => onOpen('entries')}>Ver detalhes</button>
+        <button className="linkish" onClick={() => onOpen('entries')}>
+          Ver detalhes
+        </button>
       </div>
       <div>
         <BigMoney value={total} />
-        <p className="ov-note">Gastos {who} em {plural(all.length, 'categoria', 'categorias')}</p>
+        <p className="ov-note">
+          Gastos {who} em {plural(all.length, 'categoria', 'categorias')}
+        </p>
       </div>
       {all.length === 0 ? (
         <p className="muted small">Nenhuma despesa neste mês.</p>
       ) : (
         <>
           <div className="category-stack" aria-hidden="true">
-            {top.map((g) => <i key={g.name} className={g.tone} style={{ flexGrow: g.value }} />)}
+            {top.map((g) => (
+              <i key={g.name} className={g.tone} style={{ flexGrow: g.value }} />
+            ))}
             {restTotal > 0 && <i className="tone-rest" style={{ flexGrow: restTotal }} />}
           </div>
           <ul className="list ov-expense-list">
@@ -602,7 +726,17 @@ interface HouseLine {
 }
 
 /** Divisão da casa: contas fixas da aba Casa e movimentações da categoria Casa, contra a meta de metade para cada. */
-function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: string; filter: Filter; onSettle: (from: string, to: string, amount: number) => void }) {
+function HouseSplit({
+  data,
+  month,
+  filter,
+  onSettle,
+}: {
+  data: Data
+  month: string
+  filter: Filter
+  onSettle: (from: string, to: string, amount: number) => void
+}) {
   // peso das contas fixas da casa na renda (no casal o total; de uma pessoa, a parte dela)
   const fixedBills = houseMonth(data, month, filter)
   const income = cashIncome(data, month, filter)
@@ -612,15 +746,28 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
     const h = data.houseAmounts.find((x) => x.bill_id === bill.id && x.month === month)
     if (!h) return []
     return data.people
-      .map((p) => ({ key: `${bill.id}:${p.id}`, person: p.id, name: bill.name, amount: Math.round(h.amount * houseShare(bill.share, p.id) * 100) / 100 }))
+      .map((p) => ({
+        key: `${bill.id}:${p.id}`,
+        person: p.id,
+        name: bill.name,
+        amount: Math.round(h.amount * houseShare(bill.share, p.id) * 100) / 100,
+      }))
       .filter((l) => l.amount > 0)
   })
   const house = data.transactions.filter((t) => t.date.startsWith(month) && t.category === 'Casa')
-  const purchases: HouseLine[] = housePurchases(data, month).map((t) => ({ key: t.id, person: t.person, name: t.description, date: t.date, amount: t.amount }))
+  const purchases: HouseLine[] = housePurchases(data, month).map((t) => ({
+    key: t.id,
+    person: t.person,
+    name: t.description,
+    date: t.date,
+    amount: t.amount,
+  }))
   // o acerto entra como Pix: soma para quem pagou e desconta de quem recebeu; outras entradas da Casa (ex.: reserva vinda de outro banco) não mudam a divisão
   const paidBy = (id: string) =>
     [...fixed, ...purchases].filter((l) => l.person === id).reduce((t, l) => t + l.amount, 0) +
-    house.filter((t) => t.person === id && t.description.startsWith(SETTLE_PREFIX)).reduce((t, x) => t + (x.direction === 'out' ? x.amount : -x.amount), 0)
+    house
+      .filter((t) => t.person === id && t.description.startsWith(SETTLE_PREFIX))
+      .reduce((t, x) => t + (x.direction === 'out' ? x.amount : -x.amount), 0)
   const perPerson = data.people.map((p) => ({ person: p, paid: Math.round(paidBy(p.id) * 100) / 100 }))
   const total = perPerson.reduce((t, x) => t + x.paid, 0)
   const [a, b] = perPerson
@@ -634,7 +781,11 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
       <div className="category-head">
         <div className="card-title">
           <h2>{data.people.length > 1 ? 'Divisão da casa' : 'Casa'}</h2>
-          {incomeShare != null && <small className="muted">{money(houseCost)} · {incomeShare}% da renda</small>}
+          {incomeShare != null && (
+            <small className="muted">
+              {money(houseCost)} · {incomeShare}% da renda
+            </small>
+          )}
         </div>
       </div>
       {fixed.length === 0 && purchases.length === 0 ? (
@@ -645,10 +796,16 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
           {perPerson.length > 1 && (
             <div>
               <div className="ov-split-names">
-                {perPerson.map((x) => <span key={x.person.id}>{x.person.name} pagou {Math.round(pct(x.paid, total))}%</span>)}
+                {perPerson.map((x) => (
+                  <span key={x.person.id}>
+                    {x.person.name} pagou {Math.round(pct(x.paid, total))}%
+                  </span>
+                ))}
               </div>
               <div className="ov-split-bar">
-                {perPerson.map((x) => <span key={x.person.id} className={`bg-${x.person.id}`} style={{ flexGrow: Math.max(x.paid, 0) || 0.0001 }} />)}
+                {perPerson.map((x) => (
+                  <span key={x.person.id} className={`bg-${x.person.id}`} style={{ flexGrow: Math.max(x.paid, 0) || 0.0001 }} />
+                ))}
                 <i className="ov-split-goal" title="Meta 50%" aria-hidden="true" />
               </div>
             </div>
@@ -659,7 +816,10 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
               <ul className="list">
                 {fixed.map((l) => (
                   <li key={l.key}>
-                    <span className="name">{dot(l.person)}<span>{l.name}</span></span>
+                    <span className="name">
+                      {dot(l.person)}
+                      <span>{l.name}</span>
+                    </span>
                     <strong>{money(l.amount)}</strong>
                   </li>
                 ))}
@@ -672,7 +832,15 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
               <ul className="list">
                 {purchases.map((l) => (
                   <li key={l.key}>
-                    <span className="name">{dot(l.person)}<span>{l.name} <small className="muted">· {l.date!.slice(8, 10)}/{l.date!.slice(5, 7)}</small></span></span>
+                    <span className="name">
+                      {dot(l.person)}
+                      <span>
+                        {l.name}{' '}
+                        <small className="muted">
+                          · {l.date!.slice(8, 10)}/{l.date!.slice(5, 7)}
+                        </small>
+                      </span>
+                    </span>
                     <strong>{money(l.amount)}</strong>
                   </li>
                 ))}
@@ -682,14 +850,20 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
           {perPerson.length > 1 && (
             <div className="ov-settle">
               {Math.abs(diff) < 0.01 ? (
-                <p><b>Dividido em 50/50</b></p>
+                <p>
+                  <b>Dividido em 50/50</b>
+                </p>
               ) : (
                 <>
                   <div>
                     <p className="ov-alert-title">Para ficar 50/50</p>
-                    <p className="ov-alert-text">{debtor.person.name} → {creditor.person.name} · {money(Math.abs(diff))}</p>
+                    <p className="ov-alert-text">
+                      {debtor.person.name} → {creditor.person.name} · {money(Math.abs(diff))}
+                    </p>
                   </div>
-                  <button className="btn" onClick={() => onSettle(debtor.person.id, creditor.person.id, Math.abs(diff))}>Marcar acertado</button>
+                  <button className="btn" onClick={() => onSettle(debtor.person.id, creditor.person.id, Math.abs(diff))}>
+                    Marcar acertado
+                  </button>
                 </>
               )}
             </div>
@@ -718,11 +892,20 @@ function Installments({ data, month, filter }: { data: Data; month: string; filt
       const total = first.installment_total!
       const done = parcels.filter((t) => t.date.slice(0, 7) <= month).reduce((n, t) => Math.max(n, t.installment_no ?? 0), 0)
       const coming = parcels.filter((t) => t.date.slice(0, 7) > month)
-      return { key: `${first.id}`, name: first.description, total, done, end: addMonths(start, total - 1), coming, monthly: coming[0]?.amount ?? first.amount }
+      return {
+        key: `${first.id}`,
+        name: first.description,
+        total,
+        done,
+        end: addMonths(start, total - 1),
+        coming,
+        monthly: coming[0]?.amount ?? first.amount,
+      }
     })
     .filter((p) => p.coming.length > 0)
     .sort((x, y) => y.monthly - x.monthly)
-  const inMonth = (m: string) => plans.reduce((t, p) => t + p.coming.filter((x) => x.date.startsWith(m)).reduce((s, x) => s + x.amount, 0), 0)
+  const inMonth = (m: string) =>
+    plans.reduce((t, p) => t + p.coming.filter((x) => x.date.startsWith(m)).reduce((s, x) => s + x.amount, 0), 0)
   const perMonth = inMonth(next)
   const remaining = plans.reduce((t, p) => t + p.coming.reduce((s, x) => s + x.amount, 0), 0)
   const lastEnd = plans.reduce((m, p) => (p.end > m ? p.end : m), next)
@@ -753,11 +936,18 @@ function Installments({ data, month, filter }: { data: Data; month: string; filt
               <li key={p.key}>
                 <div className="ov-plan-top">
                   <span>{p.name}</span>
-                  <strong>{money(p.monthly)}<small>/mês</small></strong>
+                  <strong>
+                    {money(p.monthly)}
+                    <small>/mês</small>
+                  </strong>
                 </div>
                 <div className="ov-plan-bar">
-                  <div className="ov-plan-track"><i style={{ width: `${(p.done / p.total) * 100}%` }} /></div>
-                  <small>{p.done}/{p.total} · até {monthShort(p.end).toLowerCase()}</small>
+                  <div className="ov-plan-track">
+                    <i style={{ width: `${(p.done / p.total) * 100}%` }} />
+                  </div>
+                  <small>
+                    {p.done}/{p.total} · até {monthShort(p.end).toLowerCase()}
+                  </small>
                 </div>
               </li>
             ))}
@@ -774,4 +964,3 @@ function Installments({ data, month, filter }: { data: Data; month: string; filt
     </section>
   )
 }
-

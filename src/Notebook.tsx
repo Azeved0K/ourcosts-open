@@ -141,7 +141,13 @@ export function NotebookPage({ data, me, actions }: { data: Data; me: string; ac
               items={[
                 { label: isRefreshing ? 'Atualizando...' : 'Atualizar lista', onSelect: refresh },
                 ...(done.length > 0
-                  ? [{ label: 'Limpar pegos', onSelect: () => confirm(`Tirar os ${done.length} itens já pegos da lista?`) && actions.deleteItems(done.map((i) => i.id)) }]
+                  ? [
+                      {
+                        label: 'Limpar pegos',
+                        onSelect: () =>
+                          confirm(`Tirar os ${done.length} itens já pegos da lista?`) && actions.deleteItems(done.map((i) => i.id)),
+                      },
+                    ]
                   : []),
                 { label: 'Excluir lista', onSelect: () => deleteList(active), isDanger: true },
               ]}
@@ -150,16 +156,31 @@ export function NotebookPage({ data, me, actions }: { data: Data; me: string; ac
         </div>
         {newList != null && (
           <form className="notebook-add" onSubmit={addList}>
-            <input autoFocus aria-label="Nome da lista" placeholder="Nome da lista, ex.: Farmácia" maxLength={40} value={newList} onChange={(e) => setNewList(e.target.value)} />
+            <input
+              autoFocus
+              aria-label="Nome da lista"
+              placeholder="Nome da lista, ex.: Farmácia"
+              maxLength={40}
+              value={newList}
+              onChange={(e) => setNewList(e.target.value)}
+            />
             <button className="btn primary">Criar</button>
-            <button type="button" className="btn ghost" onClick={() => setNewList(null)}>Cancelar</button>
+            <button type="button" className="btn ghost" onClick={() => setNewList(null)}>
+              Cancelar
+            </button>
           </form>
         )}
 
         {active ? (
           <div className="notebook-panel" role="tabpanel" aria-label={active.name}>
             <form className="notebook-add" onSubmit={addItem}>
-              <input aria-label="Novo item" placeholder="Anotar item, ex.: 2 L de leite" maxLength={80} value={itemName} onChange={(e) => setItemName(e.target.value)} />
+              <input
+                aria-label="Novo item"
+                placeholder="Anotar item, ex.: 2 L de leite"
+                maxLength={80}
+                value={itemName}
+                onChange={(e) => setItemName(e.target.value)}
+              />
               <button className="btn primary">Anotar</button>
             </form>
 
@@ -173,14 +194,22 @@ export function NotebookPage({ data, me, actions }: { data: Data; me: string; ac
               <>
                 <div className="notebook-done-head">
                   <h3>Já peguei ({done.length})</h3>
-                  {paid > 0 && <span className="muted small">Total pago <strong>{money(paid)}</strong></span>}
+                  {paid > 0 && (
+                    <span className="muted small">
+                      Total pago <strong>{money(paid)}</strong>
+                    </span>
+                  )}
                 </div>
                 <ul className="list checklist notebook-list">{done.map(row)}</ul>
 
                 <div className="notebook-foot">
                   <div>
-                    <strong>{done.length} {done.length === 1 ? 'item pego' : 'itens pegos'}</strong>
-                    <p className="muted small">Lança uma movimentação em {launchCategory} com o total {paid > 0 ? 'pago' : 'do cupom'}.</p>
+                    <strong>
+                      {done.length} {done.length === 1 ? 'item pego' : 'itens pegos'}
+                    </strong>
+                    <p className="muted small">
+                      Lança uma movimentação em {launchCategory} com o total {paid > 0 ? 'pago' : 'do cupom'}.
+                    </p>
                   </div>
                   <button className="btn primary" onClick={() => actions.launch(active, done)}>
                     {paid > 0 ? `Finalizar compra · ${money(paid)}` : 'Finalizar compra'}

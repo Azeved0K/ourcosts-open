@@ -19,7 +19,13 @@ export function Mascot({ kind, mood = 'idle', size = 96 }: MascotProps) {
     <span className={`mascot ${kind} ${mood}`} style={{ width: size, height: size }}>
       <span className="mascot-move">
         {MOODS.map((name) => (
-          <img key={name} className={name === mood ? 'on' : ''} src={`/mascotes/${KIND_FILE[kind]}-${MOOD_FILE[name]}.png`} alt="" draggable={false} />
+          <img
+            key={name}
+            className={name === mood ? 'on' : ''}
+            src={`/mascotes/${KIND_FILE[kind]}-${MOOD_FILE[name]}.png`}
+            alt=""
+            draggable={false}
+          />
         ))}
       </span>
     </span>

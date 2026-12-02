@@ -2,9 +2,7 @@ import type { Balance, Card, Data, Item, Method, Transaction } from './types'
 
 /** Troca as descrições dos pagamentos por rótulos genéricos só na exibição (os nomes reais ficam em data). */
 export function maskDescriptions(data: Data): Data {
-  const houseBills = [...data.houseBills]
-    .sort((a, b) => a.sort - b.sort)
-    .map((b, n) => ({ ...b, name: `Conta da casa ${n + 1}` }))
+  const houseBills = [...data.houseBills].sort((a, b) => a.sort - b.sort).map((b, n) => ({ ...b, name: `Conta da casa ${n + 1}` }))
   // as repetições de um mesmo lançamento ganham o mesmo rótulo
   const labels = new Map<string, string>()
   const transactions = data.transactions.map((t) => {
@@ -16,8 +14,20 @@ export function maskDescriptions(data: Data): Data {
 }
 
 export const CATEGORIES = [
-  'Mercado', 'Alimentação', 'Transporte', 'Combustível', 'Saúde', 'Casa',
-  'Lazer', 'Compras', 'Assinaturas', 'Educação', 'Financiamentos', 'Pets', 'Renda', 'Outros',
+  'Mercado',
+  'Alimentação',
+  'Transporte',
+  'Combustível',
+  'Saúde',
+  'Casa',
+  'Lazer',
+  'Compras',
+  'Assinaturas',
+  'Educação',
+  'Financiamentos',
+  'Pets',
+  'Renda',
+  'Outros',
 ] as const
 
 /** Categorias padrão e as criadas pelo casal, sem repetir. */
@@ -75,13 +85,31 @@ export function movementsSince(data: Data, person: string, latest?: Balance): nu
   // data futura (ex.: conta de dezembro) e conta ainda não paga não mexeram no saldo
   const today = todayDate()
   return data.transactions
-    .filter((t) => t.person === person && touchesAccount(t) && !isPending(t, today) && t.date >= day && t.date <= today && t.created_at > latest.created_at)
+    .filter(
+      (t) =>
+        t.person === person &&
+        touchesAccount(t) &&
+        !isPending(t, today) &&
+        t.date >= day &&
+        t.date <= today &&
+        t.created_at > latest.created_at,
+    )
     .reduce((sum, t) => sum + (t.direction === 'in' ? t.amount : -t.amount), 0)
 }
 
 const MONTH_NAMES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
 ]
 
 export function currentMonth(): string {
@@ -278,8 +306,13 @@ export interface Summary {
 /** Resumo do mês: movimentações (fora crédito e entradas no vale), faturas dos cartões e parte de cada um na casa. */
 export function summarize(data: Data, month: string, filter: Filter): Summary {
   const s: Summary = {
-    income: 0, expenses: 0, paid: 0, unpaid: 0,
-    balance: 0, expenseLines: [], incomeLines: [],
+    income: 0,
+    expenses: 0,
+    paid: 0,
+    unpaid: 0,
+    balance: 0,
+    expenseLines: [],
+    incomeLines: [],
   }
   const people = filter === 'all' ? data.people.map((p) => p.id) : [filter]
   const today = todayDate()
@@ -374,17 +407,14 @@ export function summarize(data: Data, month: string, filter: Filter): Summary {
   s.paid = round2(s.paid)
   s.unpaid = round2(s.unpaid)
   s.balance = round2(s.income - s.expenses)
-  const byDue = (x: Line, y: Line) =>
-    (x.item.due_day ?? 99) - (y.item.due_day ?? 99) || x.item.sort - y.item.sort
+  const byDue = (x: Line, y: Line) => (x.item.due_day ?? 99) - (y.item.due_day ?? 99) || x.item.sort - y.item.sort
   s.expenseLines.sort(byDue)
   s.incomeLines.sort((x, y) => y.amount - x.amount)
   return s
 }
 
 export function latestBalance(data: Data, person: string) {
-  return data.balances
-    .filter((b) => b.person === person)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+  return data.balances.filter((b) => b.person === person).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
 }
 
 /** Dia do mês do 5º dia útil (segunda a sexta; feriados não entram na conta). */
@@ -455,13 +485,7 @@ export interface AdjustRow {
 }
 
 /** Prévia do reajuste: por % aplica sobre cada mês; por valor troca o salário e corrige o 13º na mesma proporção. */
-export function planAdjustment(
-  salary: Series,
-  from: string,
-  mode: 'percent' | 'value',
-  value: number,
-  thirteenth: Series[],
-): AdjustRow[] {
+export function planAdjustment(salary: Series, from: string, mode: 'percent' | 'value', value: number, thirteenth: Series[]): AdjustRow[] {
   const since = (s: Series) => s.rows.filter((t) => t.date.slice(0, 7) >= from)
   const first = since(salary)[0]
   const ratio = mode === 'percent' ? 1 + value / 100 : first && first.amount !== 0 ? value / first.amount : 1

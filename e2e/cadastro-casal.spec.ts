@@ -15,12 +15,15 @@ async function menu(page: Page, name: string) {
 
 /** Abre o app com os dados locais trocados antes do primeiro carregamento. */
 async function openWith(page: Page, saved: object) {
-  await page.addInitScript(([key, value]) => {
-    if (!sessionStorage.getItem('dados-trocados')) {
-      localStorage.setItem(key, value)
-      sessionStorage.setItem('dados-trocados', '1')
-    }
-  }, [DEMO_KEY, JSON.stringify(saved)])
+  await page.addInitScript(
+    ([key, value]) => {
+      if (!sessionStorage.getItem('dados-trocados')) {
+        localStorage.setItem(key, value)
+        sessionStorage.setItem('dados-trocados', '1')
+      }
+    },
+    [DEMO_KEY, JSON.stringify(saved)],
+  )
   await page.goto('/')
 }
 
@@ -73,7 +76,12 @@ test('banco vazio: todas as abas abrem sem dados e sem quebrar', async ({ page }
       { id: 'p1', emails: ['voce@exemplo.com'], name: 'Bruno' },
       { id: 'p2', emails: [], name: 'Ana' },
     ],
-    transactions: [], houseBills: [], houseAmounts: [], cardInvoices: [], cards: [], balances: [],
+    transactions: [],
+    houseBills: [],
+    houseAmounts: [],
+    cardInvoices: [],
+    cards: [],
+    balances: [],
   })
   await expect(page.getByRole('heading', { name: 'Olá, Bruno!' })).toBeVisible()
   for (const tab of ['Visão geral', 'Movimentações', 'Lançamentos', 'Cartões', 'Casa', 'Caderninho', 'Interesses', 'Metas', 'Ajustes']) {

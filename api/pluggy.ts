@@ -176,7 +176,9 @@ async function listTransactions(accountId: string, from: string, apiKey: string)
     all.push(...body.results)
     if (!body.next) break
     // `next` pode vir como query string pronta ou só como o cursor
-    query = body.next.includes('=') ? body.next.replace(/^\?/, '') : `accountId=${encodeURIComponent(accountId)}&after=${encodeURIComponent(body.next)}`
+    query = body.next.includes('=')
+      ? body.next.replace(/^\?/, '')
+      : `accountId=${encodeURIComponent(accountId)}&after=${encodeURIComponent(body.next)}`
   }
   return all
 }
@@ -258,7 +260,9 @@ export async function GET(request: Request): Promise<Response> {
             balance: Number(account.balance ?? 0),
           })
           const { transactions, onCard } = pairCardTopUps(await listTransactions(account.id, fromFor(account.id), apiKey))
-          feed.transactions.push(...transactions.map((t) => toFeedTransaction(account, t, onCard.has(t.id))).filter((t): t is BankFeedTransaction => t !== null))
+          feed.transactions.push(
+            ...transactions.map((t) => toFeedTransaction(account, t, onCard.has(t.id))).filter((t): t is BankFeedTransaction => t !== null),
+          )
         }
       }
     }

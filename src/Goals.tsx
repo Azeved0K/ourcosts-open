@@ -164,14 +164,21 @@ export default function Goals({ data, actions, filter, me, addRequest }: GoalsPr
           </label>
           <label className="interest-field price">
             Alvo
-            <input inputMode="decimal" value={form.target} placeholder="R$ 0,00" onChange={(e) => setForm({ ...form, target: e.target.value })} />
+            <input
+              inputMode="decimal"
+              value={form.target}
+              placeholder="R$ 0,00"
+              onChange={(e) => setForm({ ...form, target: e.target.value })}
+            />
           </label>
           <label className="interest-field goals-deadline-field">
             Prazo (opcional)
             <input type="month" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
           </label>
           <div className="interest-form-actions">
-            <button type="submit" className="btn primary">{editingId ? 'Salvar meta' : 'Criar meta'}</button>
+            <button type="submit" className="btn primary">
+              {editingId ? 'Salvar meta' : 'Criar meta'}
+            </button>
             {editingId && (
               <button type="button" className="btn ghost" onClick={reset}>
                 Cancelar
@@ -211,7 +218,9 @@ export default function Goals({ data, actions, filter, me, addRequest }: GoalsPr
         </ul>
       )}
 
-      <p className="muted small goals-note">Aportes e retiradas ficam só nas metas: não viram movimentação e não mexem no saldo em conta.</p>
+      <p className="muted small goals-note">
+        Aportes e retiradas ficam só nas metas: não viram movimentação e não mexem no saldo em conta.
+      </p>
     </div>
   )
 }
@@ -239,7 +248,9 @@ function GoalCard({ goal, data, actions, filter, me, onEdit, onRemove }: GoalCar
   function removeContribution(contribution: GoalContribution) {
     const personSaved = progress.byPerson.get(contribution.person) ?? 0
     if (contribution.amount > 0 && round(personSaved - contribution.amount) < 0) {
-      setHistoryError(`Não dá para excluir este aporte: a parte de ${personName(contribution.person)} ficaria negativa. Exclua a retirada antes.`)
+      setHistoryError(
+        `Não dá para excluir este aporte: a parte de ${personName(contribution.person)} ficaria negativa. Exclua a retirada antes.`,
+      )
       return
     }
     setHistoryError(null)
@@ -270,13 +281,26 @@ function GoalCard({ goal, data, actions, filter, me, onEdit, onRemove }: GoalCar
         <span className="muted">de {money(goal.target)}</span>
       </div>
 
-      <div className="goals-track" role="progressbar" aria-label={`Progresso de ${goal.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <div
+        className="goals-track"
+        role="progressbar"
+        aria-label={`Progresso de ${goal.name}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
         {progress.isDone ? (
           <i className="goals-fill-done" style={{ width: '100%' }} />
         ) : (
           data.people.map((p) => {
             const part = Math.max(0, progress.byPerson.get(p.id) ?? 0)
-            return <i key={p.id} className={`bg-${p.id} ${filter !== 'all' && filter !== p.id ? 'goals-dim' : ''}`} style={{ width: `${Math.min(100, (part / goal.target) * 100)}%` }} />
+            return (
+              <i
+                key={p.id}
+                className={`bg-${p.id} ${filter !== 'all' && filter !== p.id ? 'goals-dim' : ''}`}
+                style={{ width: `${Math.min(100, (part / goal.target) * 100)}%` }}
+              />
+            )
           })
         )}
       </div>
@@ -284,7 +308,9 @@ function GoalCard({ goal, data, actions, filter, me, onEdit, onRemove }: GoalCar
       <ul className="goals-split">
         {data.people.map((p) => (
           <li key={p.id} className={filter === p.id ? 'goals-mine' : filter !== 'all' ? 'goals-dim' : ''}>
-            <span><span className={`dot ${p.id}`} /> {p.name} guardou</span>
+            <span>
+              <span className={`dot ${p.id}`} /> {p.name} guardou
+            </span>
             <strong>{money(progress.byPerson.get(p.id) ?? 0)}</strong>
           </li>
         ))}
@@ -386,10 +412,20 @@ function ContributionForm({ goal, savedByPerson, people, defaultPerson, onSave, 
   return (
     <form className="goals-contribution" onSubmit={submit} aria-label={`Guardar ou retirar em ${goal.name}`} noValidate>
       <div className="seg" role="group" aria-label="Tipo">
-        <button type="button" className={kind === 'deposit' ? 'on' : ''} aria-pressed={kind === 'deposit'} onClick={() => setKind('deposit')}>
+        <button
+          type="button"
+          className={kind === 'deposit' ? 'on' : ''}
+          aria-pressed={kind === 'deposit'}
+          onClick={() => setKind('deposit')}
+        >
           Guardar
         </button>
-        <button type="button" className={kind === 'withdrawal' ? 'on' : ''} aria-pressed={kind === 'withdrawal'} onClick={() => setKind('withdrawal')}>
+        <button
+          type="button"
+          className={kind === 'withdrawal' ? 'on' : ''}
+          aria-pressed={kind === 'withdrawal'}
+          onClick={() => setKind('withdrawal')}
+        >
           Retirar
         </button>
       </div>
@@ -398,13 +434,22 @@ function ContributionForm({ goal, savedByPerson, people, defaultPerson, onSave, 
           Quem
           <select id={`${idPrefix}-person`} value={person} onChange={(e) => setPerson(e.target.value)}>
             {people.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
             ))}
           </select>
         </label>
         <label htmlFor={`${idPrefix}-amount`}>
           Valor
-          <input id={`${idPrefix}-amount`} inputMode="decimal" value={amount} placeholder="R$ 0,00" autoFocus onChange={(e) => setAmount(e.target.value)} />
+          <input
+            id={`${idPrefix}-amount`}
+            inputMode="decimal"
+            value={amount}
+            placeholder="R$ 0,00"
+            autoFocus
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </label>
         <label htmlFor={`${idPrefix}-date`}>
           Data
@@ -417,8 +462,12 @@ function ContributionForm({ goal, savedByPerson, people, defaultPerson, onSave, 
         </p>
       )}
       <div className="goals-actions">
-        <button type="button" className="btn ghost" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="btn primary">{kind === 'withdrawal' ? 'Salvar retirada' : 'Salvar aporte'}</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>
+          Cancelar
+        </button>
+        <button type="submit" className="btn primary">
+          {kind === 'withdrawal' ? 'Salvar retirada' : 'Salvar aporte'}
+        </button>
       </div>
     </form>
   )

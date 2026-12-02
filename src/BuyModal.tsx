@@ -28,7 +28,9 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 const half = (price: number) => Math.round(price * 50) / 100
 
 /** Movimentação à vista com os campos fixos da compra. */
-function movement(fields: Pick<Transaction, 'person' | 'description' | 'amount' | 'direction' | 'method'> & { card_id?: string | null }): Transaction {
+function movement(
+  fields: Pick<Transaction, 'person' | 'description' | 'amount' | 'direction' | 'method'> & { card_id?: string | null },
+): Transaction {
   return {
     id: crypto.randomUUID(),
     created_at: new Date().toISOString(),
@@ -47,7 +49,9 @@ function movement(fields: Pick<Transaction, 'person' | 'description' | 'amount' 
 /** Compra no crédito, à vista ou parcelada. */
 function onCard(card: Card, person: string, description: string, price: number, parts: number): Transaction[] {
   const base = { person, description, direction: 'out' as const, method: 'credito' as const, card_id: card.id, category: CATEGORY }
-  return parts > 1 ? installmentRows({ ...base, paid: true, series_id: null, is_fixed: false }, price, parts, today()) : [movement({ ...base, amount: price })]
+  return parts > 1
+    ? installmentRows({ ...base, paid: true, series_id: null, is_fixed: false }, price, parts, today())
+    : [movement({ ...base, amount: price })]
 }
 
 /** Quanto tem na conta agora e quanto sobra depois das contas do mês e da compra; null sem saldo informado. */
@@ -71,7 +75,10 @@ function cardOption(data: Data, card: Card, price: number, parts: number, name: 
     sub: free == null ? 'Limite não cadastrado' : `Limite livre ${money(free)}`,
     chip: CHIP[tone],
     tone,
-    detail: tone === 'bad' ? `Faltam ${money(price - free!)} de limite` : `Entra na fatura de ${monthName(month).toLowerCase()}: ${money(before)} → ${money(before + first)}`,
+    detail:
+      tone === 'bad'
+        ? `Faltam ${money(price - free!)} de limite`
+        : `Entra na fatura de ${monthName(month).toLowerCase()}: ${money(before)} → ${money(before + first)}`,
     card,
     build,
   }
@@ -81,7 +88,15 @@ function pixOption(data: Data, person: Person, price: number, description: strin
   const account = accountAfter(data, person.id, price)
   const build = (value: number) => [movement({ person: person.id, description, amount: value, direction: 'out', method: 'pix' })]
   if (!account) {
-    return { id: `pix:${person.id}`, name: `Pix · conta de ${person.name}`, sub: 'Saldo em conta não informado', chip: CHIP.none, tone: 'none', detail: 'Informe o saldo na Visão geral para ver se cabe.', build }
+    return {
+      id: `pix:${person.id}`,
+      name: `Pix · conta de ${person.name}`,
+      sub: 'Saldo em conta não informado',
+      chip: CHIP.none,
+      tone: 'none',
+      detail: 'Informe o saldo na Visão geral para ver se cabe.',
+      build,
+    }
   }
   const tone: Tone = account.after < 0 ? 'warn' : 'ok'
   return {
@@ -101,7 +116,14 @@ function pixOption(data: Data, person: Person, price: number, description: strin
 }
 
 /** Dividir: cada um paga a sua parte no Pix, ou um paga no cartão e o outro devolve a parte dele por Pix. */
-function splitOptions(data: Data, people: Person[], price: number, parts: number, description: string, shares: [number, number]): PayOption[] {
+function splitOptions(
+  data: Data,
+  people: Person[],
+  price: number,
+  parts: number,
+  description: string,
+  shares: [number, number],
+): PayOption[] {
   const [a, b] = people
   const shareOf = (person: Person) => (person.id === a.id ? shares[0] : shares[1])
   const accounts = people.map((p) => ({ person: p, account: accountAfter(data, p.id, shareOf(p)) }))
@@ -109,7 +131,10 @@ function splitOptions(data: Data, people: Person[], price: number, parts: number
   const pixTone: Tone = tight ? 'warn' : accounts.some((x) => !x.account) ? 'none' : 'ok'
   const pix: PayOption = {
     id: 'split:pix',
-    name: shares[0] === shares[1] ? `Cada um no Pix · ${money(shares[0])}` : `Cada um no Pix · ${a.name} ${money(shares[0])}, ${b.name} ${money(shares[1])}`,
+    name:
+      shares[0] === shares[1]
+        ? `Cada um no Pix · ${money(shares[0])}`
+        : `Cada um no Pix · ${a.name} ${money(shares[0])}, ${b.name} ${money(shares[1])}`,
     sub: accounts.map((x) => `${x.person.name}: ${x.account ? `sobra ${money(x.account.after)}` : 'saldo não informado'}`).join(' · '),
     chip: CHIP[pixTone],
     tone: pixTone,
@@ -125,15 +150,28 @@ function splitOptions(data: Data, people: Person[], price: number, parts: number
       .filter((c) => c.person === owner.id)
       .map((card) => {
         const back = shareOf(other)
-        const option = cardOption(data, card, price, parts, `${owner.name} paga no ${card.name}, ${other.name} devolve ${money(back)}`, (value, n) => [
-          ...onCard(card, owner.id, description, value, n),
-          ...(back > 0
-            ? [
-                movement({ person: other.id, description: `Devolução: ${description}`, amount: back, direction: 'out', method: 'pix' }),
-                movement({ person: owner.id, description: `Devolução de ${other.name}: ${description}`, amount: back, direction: 'in', method: 'pix' }),
-              ]
-            : []),
-        ])
+        const option = cardOption(
+          data,
+          card,
+          price,
+          parts,
+          `${owner.name} paga no ${card.name}, ${other.name} devolve ${money(back)}`,
+          (value, n) => [
+            ...onCard(card, owner.id, description, value, n),
+            ...(back > 0
+              ? [
+                  movement({ person: other.id, description: `Devolução: ${description}`, amount: back, direction: 'out', method: 'pix' }),
+                  movement({
+                    person: owner.id,
+                    description: `Devolução de ${other.name}: ${description}`,
+                    amount: back,
+                    direction: 'in',
+                    method: 'pix',
+                  }),
+                ]
+              : []),
+          ],
+        )
         return option.tone === 'bad' ? option : { ...option, detail: `${option.detail}. ${other.name} devolve ${money(back)} por Pix` }
       })
   })
@@ -141,7 +179,14 @@ function splitOptions(data: Data, people: Person[], price: number, parts: number
 }
 
 /** Modal Comprar: escolhe quem paga e como, mostrando se cabe no limite ou no saldo antes de lançar. */
-export default function BuyModal({ item, data, people, me, onConfirm, onClose }: {
+export default function BuyModal({
+  item,
+  data,
+  people,
+  me,
+  onConfirm,
+  onClose,
+}: {
   item: WishItem
   /** dados com as compras do crédito já somadas às faturas */
   data: Data
@@ -161,7 +206,8 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
   const typedShare = firstShareText == null ? null : parseMoney(firstShareText)
   const firstShare = typedShare == null ? half(value) : Math.min(value, Math.max(0, typedShare))
   const shares: [number, number] = [firstShare, Math.round((value - firstShare) * 100) / 100]
-  const isShareInvalid = firstShareText != null && firstShareText.trim() !== '' && (typedShare == null || typedShare < 0 || typedShare > value)
+  const isShareInvalid =
+    firstShareText != null && firstShareText.trim() !== '' && (typedShare == null || typedShare < 0 || typedShare > value)
   const isSplit = payer === 'split'
   const person = people.find((p) => p.id === payer)
 
@@ -171,7 +217,9 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
       ? [
           ...data.cards
             .filter((c) => c.person === person.id)
-            .map((card) => cardOption(data, card, value, installments, `${card.name} · crédito`, (v, n) => onCard(card, person.id, item.name, v, n))),
+            .map((card) =>
+              cardOption(data, card, value, installments, `${card.name} · crédito`, (v, n) => onCard(card, person.id, item.name, v, n)),
+            ),
           pixOption(data, person, value, item.name),
         ]
       : []
@@ -208,11 +256,20 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
             <h2 id="buy-title">{item.name}</h2>
             <label className="buy-price">
               <span className="sr-only">Valor da compra (R$)</span>
-              <span className="cur" aria-hidden="true">R$</span>
-              <input inputMode="decimal" aria-label="Valor da compra (R$)" aria-invalid={priceText.trim() !== '' && price == null} placeholder="0,00" value={priceText} onChange={(e) => {
+              <span className="cur" aria-hidden="true">
+                R$
+              </span>
+              <input
+                inputMode="decimal"
+                aria-label="Valor da compra (R$)"
+                aria-invalid={priceText.trim() !== '' && price == null}
+                placeholder="0,00"
+                value={priceText}
+                onChange={(e) => {
                   setPriceText(e.target.value)
                   setFirstShareText(null)
-                }} />
+                }}
+              />
             </label>
           </div>
           <button type="button" className="buy-close" aria-label="Fechar" onClick={onClose}>
@@ -225,7 +282,13 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
           <div className="profile-switch buy-payer" role="group" aria-label="Quem paga">
             <SlidingPill activeKey={payer} />
             {people.map((p) => (
-              <button key={p.id} type="button" className={payer === p.id ? 'active' : ''} aria-pressed={payer === p.id} onClick={() => pickPayer(p.id)}>
+              <button
+                key={p.id}
+                type="button"
+                className={payer === p.id ? 'active' : ''}
+                aria-pressed={payer === p.id}
+                onClick={() => pickPayer(p.id)}
+              >
                 {p.name}
               </button>
             ))}
@@ -252,13 +315,17 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
                   </span>
                 </label>
               ))}
-              {isShareInvalid && <p className="neg small buy-shares-error">A parte de cada um precisa ficar entre R$ 0,00 e {money(value)}.</p>}
+              {isShareInvalid && (
+                <p className="neg small buy-shares-error">A parte de cada um precisa ficar entre R$ 0,00 e {money(value)}.</p>
+              )}
             </div>
           )}
         </div>
 
         <div className="buy-section">
-          <span className="buy-label" id="buy-method">Como paga</span>
+          <span className="buy-label" id="buy-method">
+            Como paga
+          </span>
           <div className="buy-options" role="radiogroup" aria-labelledby="buy-method">
             {options.map((o) => (
               <button
@@ -288,7 +355,11 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
               Parcelas
               <select value={installments} onChange={(e) => setInstallments(Number(e.target.value))}>
                 <option value={1}>À vista</option>
-                {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}x</option>)}
+                {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => (
+                  <option key={n} value={n}>
+                    {n}x
+                  </option>
+                ))}
               </select>
             </label>
           )}
@@ -296,7 +367,9 @@ export default function BuyModal({ item, data, people, me, onConfirm, onClose }:
         </div>
 
         <div className="modal-foot buy-foot">
-          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancelar
+          </button>
           <button className="btn primary" disabled={!canConfirm}>
             {current?.tone === 'warn' ? 'Lançar mesmo assim' : `Lançar compra · ${money(value)}`}
           </button>
