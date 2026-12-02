@@ -8,7 +8,8 @@ function apiDev(mode: string): Plugin {
   return {
     name: 'api-dev',
     configureServer(server) {
-      Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
+      // nos testes (--mode e2e) o .env local fica de fora: as funções nunca usam as chaves reais
+      if (mode !== 'e2e') Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
       // o modo local não tem login: a função de dev dispensa a checagem de acesso
       process.env.API_SKIP_ACCESS_CHECK = '1'
       for (const route of ['chat', 'pluggy', 'transcribe']) server.middlewares.use(`/api/${route}`, async (req, res) => {
