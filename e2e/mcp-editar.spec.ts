@@ -24,15 +24,38 @@ function fakeSupabase(tables: { transactions?: Row[]; cards?: Row[] }) {
         updates.push(next)
         return builder
       },
+      // imita o query builder do Supabase, que é aguardado com await
+      // oxlint-disable-next-line unicorn/no-thenable
       then: (resolve: (value: { data: Row[]; error: null }) => void) =>
-        resolve({ data: patch ? [{ description: 'Posto', amount: 80, direction: 'out', method: 'credito', category: 'Combustível', date: '2026-11-03', ...patch }] : (tables[table] ?? []), error: null }),
+        resolve({
+          data: patch
+            ? [
+                {
+                  description: 'Posto',
+                  amount: 80,
+                  direction: 'out',
+                  method: 'credito',
+                  category: 'Combustível',
+                  date: '2026-11-03',
+                  ...patch,
+                },
+              ]
+            : (tables[table] ?? []),
+          error: null,
+        }),
     }
     return builder
   }
   return { client: { from }, updates, filters }
 }
 
-const ctx = { me: { id: 'p1' }, people: [{ id: 'p1', name: 'Bruno' }, { id: 'p2', name: 'Ana' }] }
+const ctx = {
+  me: { id: 'p1' },
+  people: [
+    { id: 'p1', name: 'Bruno' },
+    { id: 'p2', name: 'Ana' },
+  ],
+}
 const resolvePerson = (_ctx: unknown, name: string) => (name === 'casal' ? null : name === 'Ana' ? 'p2' : 'p1')
 const existing = { transactions: [{ id: 'tx-1', person: 'p1', method: 'pix' }], cards: [{ id: 'card-itaú', name: 'Itaú' }] }
 
@@ -63,7 +86,9 @@ test('editar: passar para crédito grava o card_id e sair do crédito limpa o ca
 
 test('editar: recusa cartão fora do crédito, cartão inexistente e "casal"', async () => {
   expect((await edit(fakeSupabase(existing).client, { cartao: 'Itaú' })).error).toContain('Cartão só vale')
-  expect((await edit(fakeSupabase({ ...existing, cards: [] }).client, { forma: 'credito', cartao: 'Nubank' })).error).toContain('não encontrado')
+  expect((await edit(fakeSupabase({ ...existing, cards: [] }).client, { forma: 'credito', cartao: 'Nubank' })).error).toContain(
+    'não encontrado',
+  )
   expect((await edit(fakeSupabase(existing).client, { pessoa: 'casal' })).error).toContain('não "casal"')
 })
 

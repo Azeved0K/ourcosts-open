@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // JSX automático do React 17+: não precisa importar React
+    "react/react-in-jsx-scope": "off",
+    // regras do React Compiler, que o projeto não usa; ligar junto com ele
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/set-state-in-effect": "off",
+    // só afeta o recarregamento rápido em dev; os arquivos de tela exportam helpers usados nos testes e em outras telas
+    "react/only-export-components": "off"
+  },
+  "ignorePatterns": ["dist", "test-results", "playwright-report", "**/node_modules"]
+}

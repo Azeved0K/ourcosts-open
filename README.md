@@ -33,6 +33,11 @@ As variáveis de ambiente estão em `.env.example`, com um comentário em cada u
 - `npm run dev`: servidor de desenvolvimento
 - `npm run build`: confere os tipos e gera a pasta `dist`
 - `npm run test:e2e`: roda os testes do Playwright no modo demonstração
+- `npm run lint`: confere o código com o Oxlint
+- `npm run format`: formata com o Prettier (`format:check` só confere)
+- `npm run typecheck`: confere os tipos
+
+O `npm install` liga um pre-commit que roda o lint e o Prettier nos arquivos do commit.
 
 ## Licença
 
