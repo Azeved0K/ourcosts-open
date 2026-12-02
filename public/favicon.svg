@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <style>
+    .tile { fill: #ffffff; stroke: #e4e4e8; }
+    .ink { fill: none; stroke: #103b73; stroke-linecap: round; }
+    .left { fill: #1570a6; }
+    .right { fill: #e24a86; }
+    .pivot { fill: #0e8f5a; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #1a1a1c; stroke: #2c2c30; }
+      .ink { stroke: #ffffff; }
+      .left { fill: #6fa8ee; }
+      .right { fill: #f25c9a; }
+      .pivot { fill: #3ed598; }
+    }
+  </style>
+  <rect class="tile" x="1" y="1" width="98" height="98" rx="24"/>
+  <g transform="translate(50 52) scale(.82) translate(-50 -52)">
+    <path class="ink" d="M50 34V74M36 78H64M20 34H80" stroke-width="6"/>
+    <path class="ink" d="M20 34L10 54M20 34L30 54M80 34L70 54M80 34L90 54" stroke-width="3"/>
+    <path class="left" d="M8 54H32A12 12 0 0 1 8 54Z"/>
+    <path class="right" d="M68 54H92A12 12 0 0 1 68 54Z"/>
+    <circle class="pivot" cx="50" cy="34" r="6"/>
+  </g>
+</svg>

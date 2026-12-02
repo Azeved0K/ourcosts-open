@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Política de Privacidade · OurCosts</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<style>
+  :root { --bg:#eef1f5; --card:#fff; --text:#14171f; --muted:#6b7280; --line:#e6e9ee; --blue:#2563eb; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1116; --card:#171b22; --text:#e8ebf0; --muted:#98a1b0; --line:#262c36; --blue:#4c8dff; color-scheme: dark; } }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:720px; margin:32px auto; padding:28px 24px; background:var(--card); border:1px solid var(--line); border-radius:18px; }
+  @media (max-width:760px) { main { margin:16px; padding:20px 16px; } }
+  h1 { font-size:24px; margin:0 0 4px; letter-spacing:-0.02em; }
+  h2 { font-size:16px; margin:24px 0 6px; }
+  p, li { color:var(--text); } .muted { color:var(--muted); font-size:13px; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body><main>
+<h1>Política de Privacidade</h1>
+<p class="muted">Última atualização: 2 de dezembro de 2026</p>
+<p>Cada instalação do OurCosts é um painel de finanças de um casal, mantido por quem a publicou.
+Só os e-mails cadastrados nela conseguem ver ou registrar dados.</p>
+
+<h2>Dados que coletamos</h2>
+<ul>
+  <li><strong>Da sua conta Google:</strong> apenas nome, endereço de e-mail e foto de perfil, usados para identificar quem está acessando.
+  Não acessamos Gmail, Drive, contatos nem qualquer outro dado da conta.</li>
+  <li><strong>Lançados por você:</strong> despesas, rendas, valores mensais e saldos em conta.</li>
+  <li><strong>Do banco, se a conexão estiver ligada:</strong> contas, saldos e movimentações trazidos pela Pluggy (Open Finance).</li>
+</ul>
+
+<h2>Como usamos</h2>
+<p>Os dados servem só para exibir o painel às pessoas autorizadas. Não vendemos e não usamos para publicidade.</p>
+
+<h2>Onde ficam armazenados e quem processa</h2>
+<p>Em um banco de dados no Supabase, com regras de acesso que liberam leitura e escrita apenas aos e-mails autorizados.
+O site é hospedado na Vercel. Quando ligados, o assistente envia a pergunta e o resumo do mês à NVIDIA, e o ditado por voz
+envia o áudio ao Groq. Esses provedores processam os dados somente para manter o serviço funcionando.</p>
+
+<h2>Seus direitos</h2>
+<p>Você pode pedir a correção ou a exclusão dos seus dados a qualquer momento a quem mantém esta instalação.
+Também é possível revogar o acesso do OurCosts à sua conta em
+<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<p class="muted" style="margin-top:28px"><a href="/">Voltar ao OurCosts</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos</a></p>
+</main></body></html>

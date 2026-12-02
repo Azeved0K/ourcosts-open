@@ -1,0 +1,16 @@
+{
+  "name": "ourcosts-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Servidor MCP local do OurCosts (roda só nesta máquina, via Claude Code)",
+  "scripts": {
+    "login": "node login.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.119.0",
+    "zod": "^4.6.7"
+  }
+}

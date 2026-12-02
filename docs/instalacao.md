@@ -1,0 +1,111 @@
+# Instalação para o seu casal
+
+Cada casal tem a própria cópia: o próprio banco no Supabase, o próprio site na Vercel e as próprias chaves. Nada é compartilhado com outros casais.
+
+Tudo abaixo cabe nos planos gratuitos.
+
+## 1. Banco no Supabase
+
+1. **Crie um projeto** em https://supabase.com.
+
+2. **Rode o schema.** Abra o SQL Editor, cole o conteúdo inteiro de `supabase/schema.sql` e execute. Ele cria as tabelas e as regras de acesso, e pode rodar de novo sem duplicar nada.
+
+3. **Anote a URL e a chave `anon`** em Project Settings > API. Elas vão para `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+
+## 2. Login com Google
+
+1. **Crie um cliente OAuth** no Google Cloud Console (APIs e serviços > Credenciais > Criar credenciais > ID do cliente OAuth, tipo "Aplicativo da Web").
+
+2. **Em "URIs de redirecionamento autorizados"**, coloque o endereço que o Supabase mostra em Authentication > Providers > Google. Ele tem este formato:
+
+   ```text
+   https://SEU-PROJETO.supabase.co/auth/v1/callback
+   ```
+
+3. **No Supabase**, em Authentication > Providers > Google, ligue o Google e cole o Client ID e o Client Secret.
+
+4. **Em Authentication > URL Configuration**, coloque o endereço do site em Site URL. Enquanto não publicar, use `http://localhost:5173`.
+
+O app também aceita entrar por link no e-mail. Para o e-mail sair com a cara do OurCosts, cole `supabase/templates/magic-link.html` em Authentication > Emails > Magic Link.
+
+## 3. Publicar na Vercel
+
+1. **Importe o repositório** em https://vercel.com/new. A Vercel reconhece o Vite sozinha.
+
+2. **Cadastre as variáveis** em Settings > Environment Variables. O modelo de cada uma está em `.env.example`. As obrigatórias são `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_SITE_URL`.
+
+3. **Faça o deploy** e volte ao Supabase para trocar a Site URL pelo endereço publicado, por exemplo `https://seu-app.vercel.app`.
+
+Outro serviço de hospedagem também funciona, desde que rode as funções da pasta `api/`. Sem elas, o painel funciona, mas o assistente, o ditado no Brave e o banco ficam desligados.
+
+## 4. Primeiro acesso
+
+Entre no site publicado com a sua conta Google. Como o banco ainda está vazio, o app pede o seu nome, o nome da outra pessoa e, se quiser, o e-mail Google da outra pessoa.
+
+Quem faz esse cadastro vira a primeira pessoa do painel. Ele só funciona uma vez, então faça logo depois do deploy: antes disso, qualquer conta Google que abrir o site primeiro ficaria com o painel.
+
+Para liberar a outra pessoa depois, ou trocar os nomes, use os cards das pessoas em Ajustes.
+
+## 5. Assistente com IA (NVIDIA)
+
+1. **Gere a chave** em https://build.nvidia.com (Get API Key).
+
+2. **Coloque em `NVIDIA_API_KEY`** no `.env` e na Vercel. Essa chave fica só no servidor: nunca use o prefixo `VITE_` nela.
+
+3. **Opcional:** troque os modelos em `NVIDIA_MODELS` (ids separados por vírgula; o primeiro é o padrão) e o modelo que lê fotos de nota fiscal em `NVIDIA_VISION_MODEL`.
+
+O assistente só propõe os lançamentos: eles entram em Movimentações depois do seu clique em Confirmar. Ele também lê foto de nota fiscal e PDF.
+
+## 6. Ditado por voz (Groq)
+
+No Chrome e no Safari o ditado usa o reconhecimento de voz do próprio navegador. No Brave, o áudio é transcrito pelo Whisper do Groq.
+
+1. **Gere a chave** em https://console.groq.com/keys.
+
+2. **Coloque em `GROQ_API_KEY`** no `.env` e na Vercel.
+
+Sem essa chave, o ditado no Brave avisa que a transcrição não foi configurada.
+
+## 7. Banco pela Pluggy (opcional)
+
+O botão Sincronizar banco, em Movimentações, traz as transações das contas conectadas no MeuPluggy (https://meu.pluggy.ai, gratuito para uso pessoal).
+
+1. **Conecte os bancos** no MeuPluggy e autorize cada um na sua aplicação do https://dashboard.pluggy.ai (conector MeuPluggy). Anote o id do item de cada banco.
+
+2. **Preencha** `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `PLUGGY_ITEM_IDS` no `.env` e na Vercel. Se a outra pessoa tem a própria aplicação na Pluggy, use os mesmos nomes com `_2`.
+
+3. **Sincronize uma vez.** As contas aparecem em Ajustes > Contas do banco: escolha o dono de cada uma e, nas de cartão, a qual cartão do painel as compras vão. Depois sincronize de novo.
+
+O MeuPluggy atualiza os dados uma vez por dia, então uma compra de hoje pode aparecer só amanhã. A mesma transação nunca entra duas vezes. Quando a importada parece repetir um lançamento manual, ela fica marcada como "Parece repetida" para você decidir.
+
+## 8. MCP local (opcional)
+
+A pasta `mcp/` tem um servidor MCP para registrar gastos conversando com o Claude Code. Ele roda na sua máquina e grava como você, com as mesmas regras de acesso do banco.
+
+1. **No Supabase**, em Authentication > URL Configuration > Redirect URLs, adicione:
+
+   ```text
+   http://127.0.0.1:54329/callback
+   ```
+
+2. **Faça o login uma vez.** O comando abre o Google no navegador e guarda a sessão em `~/.config/ourcosts/session.json`.
+
+   ```sh
+   cd mcp
+   npm install
+   npm run login
+   ```
+
+3. **Registre no Claude Code**, ainda dentro da pasta `mcp`:
+
+   ```sh
+   claude mcp add ourcosts --scope user -- node "$PWD/server.mjs"
+   ```
+
+Exemplos de pedido: "registra 45,90 no mercado no Pix", "paguei a faculdade", "meu saldo da conta é 130,03", "quanto falta pagar este mês?".
+
+Para desconectar, apague `~/.config/ourcosts/session.json`.
+
+## Como os números são calculados
+
+As regras de saldo, previsão e divisão da casa estão em [regras-de-negocio.md](regras-de-negocio.md).

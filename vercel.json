@@ -1,0 +1,14 @@
+{
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/chat.ts": { "maxDuration": 60 },
+    "api/pluggy.ts": { "maxDuration": 30 },
+    "api/transcribe.ts": { "maxDuration": 30 }
+  },
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "git": {
+    "deploymentEnabled": {
+      "develop": false
+    }
+  }
+}
