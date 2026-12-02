@@ -1,6 +1,6 @@
-# Instalação para o seu casal
+# Instalação
 
-Cada casal tem a própria cópia: o próprio banco no Supabase, o próprio site na Vercel e as próprias chaves. Nada é compartilhado com outros casais.
+Cada instalação tem a própria cópia: o próprio banco no Supabase, o próprio site na Vercel e as próprias chaves. Nada é compartilhado com outras instalações.
 
 Tudo abaixo cabe nos planos gratuitos.
 
@@ -40,11 +40,13 @@ Outro serviço de hospedagem também funciona, desde que rode as funções da pa
 
 ## 4. Primeiro acesso
 
-Entre no site publicado com a sua conta Google. Como o banco ainda está vazio, o app pede o seu nome, o nome da outra pessoa e, se quiser, o e-mail Google da outra pessoa.
+Entre no site publicado com a sua conta Google. Como o banco ainda está vazio, o app pede o seu nome e, se for usar em casal, o nome e o e-mail Google da outra pessoa. Para usar sozinho, deixe a outra pessoa em branco.
 
 Quem faz esse cadastro vira a primeira pessoa do painel. Ele só funciona uma vez, então faça logo depois do deploy: antes disso, qualquer conta Google que abrir o site primeiro ficaria com o painel.
 
-Para liberar a outra pessoa depois, ou trocar os nomes, use os cards das pessoas em Ajustes.
+Para trocar os nomes ou liberar o e-mail da outra pessoa, use os cards das pessoas em Ajustes. Quem começou sozinho inclui a outra pessoa no card Usar em casal, também em Ajustes.
+
+Instalação feita antes do modo para uma pessoa: rode o `supabase/schema.sql` de novo no SQL Editor. Ele só atualiza a função de cadastro e as regras de acesso, sem apagar dados.
 
 ## 5. Assistente com IA (NVIDIA)
 

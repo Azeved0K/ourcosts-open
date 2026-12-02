@@ -554,6 +554,13 @@ export default function App() {
     apply([{ type: 'updatePerson', person }], { ...data, people: data.people.map((p) => (p.id === person.id ? person : p)) })
   }
 
+  /** Quem começou sozinho inclui a outra pessoa do casal. */
+  function addPartner(name: string, emails: string[]) {
+    if (!data || data.people.some((p) => p.id === 'p2')) return
+    const person: Person = { id: 'p2', name, emails }
+    apply([{ type: 'addPerson', person }], { ...data, people: [...data.people, person] })
+  }
+
   function deleteCategory(name: string) {
     if (!data) return
     apply([{ type: 'deleteCategory', name }], { ...data, categories: data.categories.filter((c) => c !== name) })
@@ -717,6 +724,7 @@ export default function App() {
     deleteContribution,
   }
   const other = data.people.find((p) => p.id !== me.id)
+  const isSolo = !other
   /** escolher uma opção no menu do celular também fecha o menu */
   const pick = (fn: () => void) => () => {
     fn()
@@ -769,7 +777,7 @@ export default function App() {
           </div>
           <div className="brand-text">
             <strong>{other ? `${me.name} & ${other.name}` : me.name}</strong>
-            <small>Finanças em casal</small>
+            <small>{isSolo ? 'Finanças pessoais' : 'Finanças em casal'}</small>
           </div>
           <button id="menu-close" className="icon-btn ghost menu-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
             <Icon name="panel" size={18} />
@@ -785,7 +793,7 @@ export default function App() {
           ))}
         </nav>
 
-        <nav className="sidebar-profile">
+        {!isSolo && <nav className="sidebar-profile">
           <span className="nav-label">De quem</span>
           {data.people.map((p) => (
             <button key={p.id} className={activeFilter === p.id ? 'active' : ''} aria-label={p.name} title={p.name} onClick={pick(() => setFilter(p.id))}>
@@ -795,7 +803,7 @@ export default function App() {
           <button className={activeFilter === 'all' ? 'active' : ''} aria-label="Casal" title="Casal" onClick={pick(() => setFilter('all'))}>
             <span className="dot both" /> <span className="nav-text">Casal</span>
           </button>
-        </nav>
+        </nav>}
 
         <div className="sidebar-foot">
           <div className="theme-row">
@@ -836,7 +844,7 @@ export default function App() {
             )}
           </div>
           <div className="topbar-tools">
-            <div className="profile-switch" role="group" aria-label="De quem">
+            {!isSolo && <div className="profile-switch" role="group" aria-label="De quem">
               <SlidingPill activeKey={activeFilter} />
               {data.people.map((p) => (
                 <button key={p.id} className={activeFilter === p.id ? 'active' : ''} aria-pressed={activeFilter === p.id} onClick={() => setFilter(p.id)}>
@@ -851,7 +859,7 @@ export default function App() {
                 </span>{' '}
                 Casal
               </button>
-            </div>
+            </div>}
             {themeToggle}
           </div>
           <button className="btn primary" aria-label={addAction.label} onClick={addAction.run}><Icon name="plus" /> <span className="hide-sm">Adicionar</span></button>
@@ -894,7 +902,7 @@ export default function App() {
           ) : view === 'assistant' ? (
             <AssistantPage data={data} month={month} filter={activeFilter} name={me.name} chat={assistant} actions={{ togglePaid, toggleHousePaid }} onRegister={registerFromAssistant} onSetBalance={setBalanceFromAssistant} draft={assistantDraft} onDraftUsed={clearAssistantDraft} />
           ) : view === 'settings' ? (
-            <SettingsPage data={data} myEmail={email} actions={{ applyAdjustment, setSeriesAmount, addCategory, deleteCategory, updateBankAccount, updatePerson }} />
+            <SettingsPage data={data} myEmail={email} actions={{ applyAdjustment, setSeriesAmount, addCategory, deleteCategory, updateBankAccount, updatePerson, addPartner }} />
           ) : view === 'movements' ? (
             <MovementsPage
               data={shown}

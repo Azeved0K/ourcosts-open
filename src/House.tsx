@@ -34,26 +34,29 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
   const coupleIncome = summarize(data, month, 'all').income
   const paidCount = data.houseAmounts.filter((h) => h.month === month && h.paid).length
   const billsThisMonth = data.houseAmounts.filter((h) => h.month === month).length
+  const isSolo = data.people.length === 1
 
   return (
     <div className="house-page">
       <section className="card">
         <h2>Casa</h2>
-        <p className="muted small">Quanto vocês gastam para morar em {monthName(month).toLowerCase()}</p>
+        <p className="muted small">Quanto {isSolo ? 'você gasta' : 'vocês gastam'} para morar em {monthName(month).toLowerCase()}</p>
         <BigMoney value={monthTotal} />
         <p className="muted small">
-          {coupleIncome > 0 && `${Math.round((monthTotal / coupleIncome) * 100)}% da renda do casal · `}
+          {coupleIncome > 0 && `${Math.round((monthTotal / coupleIncome) * 100)}% da renda${isSolo ? '' : ' do casal'} · `}
           {paidCount} de {billsThisMonth} pagas
         </p>
         {purchases.length > 0 && <p className="muted small">Contas {money(billsTotal)} · Compras {money(purchasesTotal)}</p>}
-        <div className="house-split">
-          {data.people.map((p) => (
-            <div key={p.id}>
-              <small><span className={`dot ${p.id}`} /> {p.name} paga</small>
-              <strong>{money(shareOf(p.id, month) + purchasesOf(p.id))}</strong>
-            </div>
-          ))}
-        </div>
+        {!isSolo && (
+          <div className="house-split">
+            {data.people.map((p) => (
+              <div key={p.id}>
+                <small><span className={`dot ${p.id}`} /> {p.name} paga</small>
+                <strong>{money(shareOf(p.id, month) + purchasesOf(p.id))}</strong>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="cards-actions">
           <button className="btn primary" onClick={() => actions.edit(null)}><Icon name="plus" /> Nova conta da casa</button>
         </div>
@@ -76,9 +79,11 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
                       <button className="rowname" onClick={() => actions.edit(bill)} title="Editar conta da casa">
                         {bill.name}
                         {bill.due_day && <small>Dia {String(bill.due_day).padStart(2, '0')}</small>}
-                        <small className="split-tag">
-                          {data.people.map((p) => `${p.name} ${pctLabel(houseShare(bill.share, p.id))}`).join(' · ')}
-                        </small>
+                        {!isSolo && (
+                          <small className="split-tag">
+                            {data.people.map((p) => `${p.name} ${pctLabel(houseShare(bill.share, p.id))}`).join(' · ')}
+                          </small>
+                        )}
                       </button>
                     </th>
                     {months.map((m) => {
@@ -108,7 +113,7 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
                   <th scope="row">Total da casa</th>
                   {months.map((m) => <td key={m}>{fmt(total(m))}</td>)}
                 </tr>
-                {data.people.map((p) => (
+                {!isSolo && data.people.map((p) => (
                   <tr key={p.id} className="total">
                     <th scope="row"><span className={`dot ${p.id}`} /> Parte de {p.name}</th>
                     {months.map((m) => <td key={m}>{fmt(shareOf(p.id, m))}</td>)}
@@ -169,9 +174,11 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
   onClose: () => void
 }) {
   const [p1, p2] = data.people
+  // uma pessoa só paga a conta inteira
+  const isSolo = !p2
   const [name, setName] = useState(bill?.name ?? '')
   const [due, setDue] = useState(bill?.due_day?.toString() ?? '')
-  const [share, setShare] = useState(Math.round((bill?.share ?? 0.5) * 100)) // % de p1
+  const [share, setShare] = useState(isSolo ? 100 : Math.round((bill?.share ?? 0.5) * 100)) // % de p1
   const [amount, setAmount] = useState('')
   const [start, setStart] = useState(defaultMonth)
   const [repeat, setRepeat] = useState('12')
@@ -221,7 +228,7 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
           </label>
         </div>
 
-        <fieldset className="share">
+        {!isSolo && <fieldset className="share">
           <legend>Divisão</legend>
           <div className="share-presets">
             {presets.map(([label, v]) => (
@@ -243,7 +250,7 @@ export function HouseBillModal({ bill, data, defaultMonth, onSave, onDelete, onC
             <span><span className="dot p1" /> {p1?.name} {share}%</span>
             <span>{p2?.name} {100 - share}% <span className="dot p2" /></span>
           </div>
-        </fieldset>
+        </fieldset>}
 
         {!bill && (
           <div className="row row-amount">

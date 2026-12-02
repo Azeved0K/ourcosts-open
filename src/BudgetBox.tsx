@@ -59,7 +59,7 @@ export default function BudgetBox({ data, month, actions }: Props) {
 
       {rows.length === 0 && !isAdding && (
         <div className="budget-empty">
-          <p className="muted small">Defina quanto o casal quer gastar por categoria no mês. O card avisa quando o gasto passar de 80%.</p>
+          <p className="muted small">Defina quanto {data.people.length > 1 ? 'o casal quer' : 'você quer'} gastar por categoria no mês. O card avisa quando o gasto passar de 80%.</p>
           <button className="btn primary" data-focus-key="add" onClick={() => setIsAdding(true)}>Criar primeiro teto</button>
         </div>
       )}

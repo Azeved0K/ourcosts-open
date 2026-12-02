@@ -15,20 +15,22 @@ export interface SettingsActions {
   deleteCategory: (name: string) => void
   updateBankAccount: (account: BankAccount) => void
   updatePerson: (person: Person) => void
+  addPartner: (name: string, emails: string[]) => void
 }
 
-/** Aba Ajustes: pessoas do casal, reajuste de salário, correção do 13º, categorias e contas do banco. */
+/** Aba Ajustes: pessoas do painel, reajuste de salário, correção do 13º, categorias e contas do banco. */
 export function SettingsPage({ data, myEmail, actions }: { data: Data; myEmail: string; actions: SettingsActions }) {
   return (
     <div className="house-page">
       <section className="card">
         <h2>Ajustes</h2>
-        <p className="muted small">Pessoas do casal, reajuste de salário, correção do 13º e categorias das movimentações.</p>
+        <p className="muted small">Pessoas do painel, reajuste de salário, correção do 13º e categorias das movimentações.</p>
       </section>
       <div className="settings-grid people-grid">
         {data.people.map((p) => (
           <PersonCard key={p.id} person={p} myEmail={myEmail} actions={actions} />
         ))}
+        {data.people.length === 1 && <AddPartnerCard myEmail={myEmail} actions={actions} />}
       </div>
       <div className="settings-grid">
         {data.people.map((p) => (
@@ -215,6 +217,44 @@ function PersonCard({ person, myEmail, actions }: { person: Person; myEmail: str
         <button className="btn">Salvar</button>
       </form>
       {message && <p className={`small ${message.isError ? 'neg' : 'muted'}`} role={message.isError ? 'alert' : 'status'}>{message.text}</p>}
+    </section>
+  )
+}
+
+/** Para quem começou sozinho: inclui a outra pessoa e o painel passa a ser do casal. */
+function AddPartnerCard({ myEmail, actions }: { myEmail: string; actions: SettingsActions }) {
+  const [name, setName] = useState('')
+  const [emails, setEmails] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  function add(e: FormEvent) {
+    e.preventDefault()
+    const cleanName = name.trim()
+    const list = parseEmails(emails)
+    if (!cleanName) return setError('Informe o nome.')
+    if (cleanName.length > 40) return setError('Use até 40 caracteres no nome.')
+    const invalid = list.find((x) => !EMAIL_PATTERN.test(x))
+    if (invalid) return setError(`E-mail inválido: ${invalid}`)
+    if (list.includes(myEmail.toLowerCase())) return setError('O e-mail da outra pessoa precisa ser diferente do seu.')
+    actions.addPartner(cleanName, list)
+  }
+
+  return (
+    <section className="card">
+      <h2>Usar em casal</h2>
+      <form className="person-form" onSubmit={add} aria-label="Adicionar outra pessoa">
+        <label>
+          Nome da outra pessoa
+          <input value={name} onChange={(e) => { setName(e.target.value); setError(null) }} maxLength={40} />
+        </label>
+        <label>
+          E-mails Google que entram no painel (opcional)
+          <input value={emails} onChange={(e) => { setEmails(e.target.value); setError(null) }} placeholder="nome@gmail.com" />
+          <small className="muted">As contas da casa que já existem continuam 100% suas; ajuste a divisão na aba Casa.</small>
+        </label>
+        <button className="btn">Adicionar</button>
+      </form>
+      {error && <p className="small neg" role="alert">{error}</p>}
     </section>
   )
 }

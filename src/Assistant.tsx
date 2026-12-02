@@ -254,6 +254,8 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
     setIsHistoryOpen(false)
   }
 
+  const isCouple = data.people.length > 1
+
   /** Quem abriu a conversa, pelo e-mail guardado no banco. */
   function opener(conversation: Conversation) {
     const email = conversation.created_by?.toLowerCase()
@@ -261,7 +263,7 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
   }
 
   function removeConversation(conversation: Conversation) {
-    if (confirm(`Excluir a conversa "${conversation.title}"? Isso apaga para o casal inteiro.`)) remove(conversation.id)
+    if (confirm(`Excluir a conversa "${conversation.title}"?${isCouple ? ' Isso apaga para o casal inteiro.' : ''}`)) remove(conversation.id)
   }
 
   if (!apiAvailable) {
@@ -360,7 +362,7 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
             <MascotStage filter={filter} mood={mood} />
             <div>
               <h2>Assistente</h2>
-              <p className="muted small">As conversas ficam salvas para os dois.</p>
+              {isCouple && <p className="muted small">As conversas ficam salvas para os dois.</p>}
             </div>
           </div>
         )}
@@ -371,7 +373,7 @@ export function AssistantPage({ data, month, filter, name, chat, actions, onRegi
               <div className="assistant-hello">
                 <MascotStage filter={filter} mood={mood} />
                 <h1>Oi, {name}. O que vamos ver hoje?</h1>
-                <p className="muted">As conversas ficam salvas para os dois.</p>
+                {isCouple && <p className="muted">As conversas ficam salvas para os dois.</p>}
               </div>
               <div className="assistant-suggestions">
                 <span className="assistant-suggestions-title">Sugestões para {monthName(month).toLowerCase()}</span>

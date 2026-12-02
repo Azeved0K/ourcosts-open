@@ -213,6 +213,7 @@ export type Op =
   | { type: 'addContribution'; contribution: GoalContribution }
   | { type: 'deleteContribution'; id: string }
   | { type: 'updatePerson'; person: Person }
+  | { type: 'addPerson'; person: Person }
 
 export async function persist(ops: Op[], next: Data): Promise<void> {
   if (!supabase) return demoSave(next)
@@ -249,6 +250,7 @@ export async function persist(ops: Op[], next: Data): Promise<void> {
     else if (op.type === 'deleteContribution') check(await supabase.from('goal_contributions').delete().eq('id', op.id))
     else if (op.type === 'updatePerson')
       check(await supabase.from('people').update({ name: op.person.name, emails: op.person.emails }).eq('id', op.person.id))
+    else if (op.type === 'addPerson') check(await supabase.from('people').insert(op.person))
     else check(await supabase.from('balances').insert(op.balance))
   }
 }
@@ -261,18 +263,16 @@ export async function isCoupleReady(): Promise<boolean> {
   return data === true
 }
 
-/** Primeiro acesso: quem entrou vira p1 e cadastra a outra pessoa como p2. */
+/** Primeiro acesso: quem entrou vira p1; com nome da outra pessoa, ela vira p2. */
 export async function setupCouple(myName: string, partnerName: string, partnerEmail: string): Promise<void> {
   const email = partnerEmail.trim().toLowerCase()
   if (!supabase) {
-    const people: Person[] = [
-      { id: 'p1', emails: [DEMO_EMAIL], name: myName.trim() },
-      { id: 'p2', emails: email ? [email] : [], name: partnerName.trim() },
-    ]
+    const people: Person[] = [{ id: 'p1', emails: [DEMO_EMAIL], name: myName.trim() }]
+    if (partnerName.trim()) people.push({ id: 'p2', emails: email ? [email] : [], name: partnerName.trim() })
     demoSave({ ...demoLoad(), people })
     return
   }
-  const { error } = await supabase.rpc('setup_couple', { my_name: myName.trim(), partner_name: partnerName.trim(), partner_email: email || null })
+  const { error } = await supabase.rpc('setup_couple', { my_name: myName.trim(), partner_name: partnerName.trim() || null, partner_email: email || null })
   if (error) throw new Error(error.message)
 }
 

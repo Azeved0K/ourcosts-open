@@ -1,6 +1,6 @@
 # OurCosts
 
-Painel de finanças para casais: os dois lançam gastos, rendas, cartões e contas da casa, e veem o mês juntos.
+Painel de finanças para uma pessoa ou um casal: lança gastos, rendas, cartões e contas da casa, e mostra o mês. Em casal, os dois usam o mesmo painel.
 
 ## Stack
 
@@ -22,7 +22,7 @@ Sem nenhuma configuração, o app abre em **modo demonstração**, com um casal 
 
 `npm run dev` usa esse modo mesmo com o Supabase configurado no `.env`, para os testes locais não mexerem no banco de verdade. Para ligar o servidor local no banco, coloque `VITE_USE_REMOTE_DB=true` no `.env`.
 
-## Usar com o seu casal
+## Usar com os seus dados
 
 O passo a passo para criar o banco no Supabase, ligar o login com Google, publicar na Vercel e gerar as chaves da NVIDIA e do Groq está em [docs/instalacao.md](docs/instalacao.md).
 

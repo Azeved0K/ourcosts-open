@@ -145,7 +145,11 @@ export default function Goals({ data, actions, filter, me, addRequest }: GoalsPr
             </small>
           </div>
         </div>
-        <p className="ov-label">Metas do casal: cada um guarda quanto puder e a barra mostra a parte de cada um.</p>
+        <p className="ov-label">
+          {data.people.length > 1
+            ? 'Metas do casal: cada um guarda quanto puder e a barra mostra a parte de cada um.'
+            : 'Suas metas: guarde quanto puder e a barra mostra quanto falta.'}
+        </p>
 
         <form className="interest-form" onSubmit={submit} aria-label={editingId ? 'Editar meta' : 'Nova meta'} noValidate>
           <label className="interest-field">

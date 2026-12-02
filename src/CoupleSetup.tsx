@@ -16,14 +16,14 @@ export function coupleDraftError(draft: CoupleDraft, myEmail: string): string | 
   const partnerName = draft.partnerName.trim()
   const partnerEmail = draft.partnerEmail.trim().toLowerCase()
   if (!myName) return 'Informe o seu nome.'
-  if (!partnerName) return 'Informe o nome da outra pessoa.'
+  if (!partnerName && partnerEmail) return 'Informe o nome da outra pessoa ou apague o e-mail.'
   if (myName.length > NAME_MAX_CHARS || partnerName.length > NAME_MAX_CHARS) return `Os nomes têm no máximo ${NAME_MAX_CHARS} letras.`
   if (partnerEmail && !EMAIL_PATTERN.test(partnerEmail)) return 'E-mail inválido. Exemplo: ana@gmail.com'
   if (partnerEmail && partnerEmail === myEmail.toLowerCase()) return 'O e-mail da outra pessoa precisa ser diferente do seu.'
   return null
 }
 
-/** Primeiro acesso: quem entrou cadastra o próprio nome e o da outra pessoa do casal. */
+/** Primeiro acesso: quem entrou cadastra o próprio nome e, se usar em casal, o da outra pessoa. */
 export default function CoupleSetup({ myEmail, suggestedName, themeToggle, onSave, onSignOut }: {
   myEmail: string
   suggestedName: string
@@ -58,16 +58,16 @@ export default function CoupleSetup({ myEmail, suggestedName, themeToggle, onSav
           <LogoMark size={56} />
           <span>
             <Wordmark />
-            <small>Finanças em casal</small>
+            <small>Finanças pessoais ou em casal</small>
           </span>
         </h1>
-        <p className="muted">Antes de começar, diga quem são vocês dois. Dá para mudar depois em Ajustes.</p>
+        <p className="muted">Antes de começar, diga quem usa o painel. Se for só você, deixe a outra pessoa em branco. Dá para mudar depois em Ajustes.</p>
         <label>
           Seu nome
           <input value={draft.myName} onChange={(e) => field('myName')(e.target.value)} placeholder="Ex.: Bruno" maxLength={NAME_MAX_CHARS} autoFocus />
         </label>
         <label>
-          Nome da outra pessoa
+          Nome da outra pessoa (opcional)
           <input value={draft.partnerName} onChange={(e) => field('partnerName')(e.target.value)} placeholder="Ex.: Ana" maxLength={NAME_MAX_CHARS} />
         </label>
         <label>

@@ -633,7 +633,7 @@ function HouseSplit({ data, month, filter, onSettle }: { data: Data; month: stri
     <section className="card ov-house">
       <div className="category-head">
         <div className="card-title">
-          <h2>Divisão da casa</h2>
+          <h2>{data.people.length > 1 ? 'Divisão da casa' : 'Casa'}</h2>
           {incomeShare != null && <small className="muted">{money(houseCost)} · {incomeShare}% da renda</small>}
         </div>
       </div>

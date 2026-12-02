@@ -26,7 +26,7 @@ const RATE_LIMIT = 20
 const RATE_WINDOW_MS = 60_000
 
 const SYSTEM_PROMPT = [
-  'Você é o assistente do painel de finanças de um casal brasileiro.',
+  'Você é o assistente de um painel de finanças pessoais, usado por uma pessoa ou por um casal brasileiro.',
   'Responda em português do Brasil, de forma curta e direta, com valores em reais.',
   'Use apenas os dados do painel que vierem na conversa. Se faltar dado, diga que não tem, nunca invente valores.',
   'Quando fizer conta, mostre o resultado e de onde ele veio em uma frase.',

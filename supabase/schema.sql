@@ -1,7 +1,7 @@
 -- Esquema completo do OurCosts. Rode inteiro no SQL Editor do Supabase; pode rodar de novo sem duplicar.
 -- O casal se cadastra pelo app no primeiro login (função setup_couple, no final).
 
--- Pessoas do casal: p1 é quem fez o cadastro, p2 é a outra pessoa.
+-- Pessoas do painel: p1 é quem fez o cadastro, p2 é a outra pessoa do casal (não existe quando é uma pessoa só).
 create table if not exists people (
   id     text primary key check (id in ('p1', 'p2')),
   emails text[] not null default '{}',  -- todos os e-mails com que a pessoa entra
@@ -217,12 +217,14 @@ begin
   end loop;
 end $$;
 
--- people: o casal lê e edita nomes e e-mails; criar só pelo setup_couple.
+-- people: os membros leem e editam nomes e e-mails; o cadastro é pelo setup_couple e quem começou sozinho pode incluir o p2 depois.
 alter table people enable row level security;
 drop policy if exists members_read on people;
 create policy members_read on people for select to authenticated using (is_member());
 drop policy if exists members_update on people;
 create policy members_update on people for update to authenticated using (is_member()) with check (is_member());
+drop policy if exists members_add_partner on people;
+create policy members_add_partner on people for insert to authenticated with check (is_member() and id = 'p2');
 
 -- Diz ao app se o casal já foi cadastrado (a tabela people fica escondida de quem ainda não é membro).
 create or replace function couple_ready() returns boolean
@@ -230,31 +232,36 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from people)
 $$;
 
--- Primeiro login: quem entra vira p1 e cadastra a outra pessoa. Só funciona com a tabela vazia.
-create or replace function setup_couple(my_name text, partner_name text, partner_email text default null)
+-- Primeiro login: quem entra vira p1 e, se informar o nome, cadastra a outra pessoa como p2. Só funciona com a tabela vazia.
+create or replace function setup_couple(my_name text, partner_name text default null, partner_email text default null)
 returns void
 language plpgsql security definer set search_path = public as $$
 declare
   my_email text := lower(trim(auth.jwt() ->> 'email'));
   other_email text := nullif(lower(trim(partner_email)), '');
+  other_name text := nullif(trim(partner_name), '');
 begin
   if my_email is null or my_email = '' then
     raise exception 'Entre com uma conta antes de cadastrar o casal.';
   end if;
-  if length(trim(coalesce(my_name, ''))) not between 1 and 40 or length(trim(coalesce(partner_name, ''))) not between 1 and 40 then
+  if length(trim(coalesce(my_name, ''))) not between 1 and 40 or length(coalesce(other_name, 'x')) > 40 then
     raise exception 'Os nomes precisam ter de 1 a 40 letras.';
   end if;
   if other_email is not null and other_email = my_email then
     raise exception 'O e-mail da outra pessoa precisa ser diferente do seu.';
+  end if;
+  if other_name is null and other_email is not null then
+    raise exception 'Informe o nome da outra pessoa ou apague o e-mail.';
   end if;
   -- trava a tabela para dois primeiros logins ao mesmo tempo não cadastrarem dois casais
   lock table people in exclusive mode;
   if exists (select 1 from people) then
     raise exception 'O casal já foi cadastrado neste painel.';
   end if;
-  insert into people (id, emails, name) values
-    ('p1', array[my_email], trim(my_name)),
-    ('p2', case when other_email is null then '{}'::text[] else array[other_email] end, trim(partner_name));
+  insert into people (id, emails, name) values ('p1', array[my_email], trim(my_name));
+  if other_name is not null then
+    insert into people (id, emails, name) values ('p2', case when other_email is null then '{}'::text[] else array[other_email] end, other_name);
+  end if;
 end $$;
 
 revoke all on function setup_couple(text, text, text) from public, anon;
