@@ -48,18 +48,18 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
       metric: `Saldo de ${label}: ${money(summary.balance)}`,
     },
     {
-      target: 'entries',
-      icon: 'list',
-      title: 'Lançamentos',
-      description: 'Despesas e rendas mês a mês, por categoria.',
-      metric: `A pagar em ${label}: ${money(summary.unpaid)}`,
-    },
-    {
       target: 'movements',
       icon: 'swap',
       title: 'Movimentações',
       description: 'Compras, Pix e entradas avulsas do extrato.',
       metric: `${movements} ${movements === 1 ? 'movimentação' : 'movimentações'} em ${label}`,
+    },
+    {
+      target: 'entries',
+      icon: 'list',
+      title: 'Lançamentos',
+      description: 'Despesas e rendas mês a mês, por categoria.',
+      metric: `A pagar em ${label}: ${money(summary.unpaid)}`,
     },
     {
       target: 'cards',
