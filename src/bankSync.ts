@@ -23,10 +23,11 @@ export interface BankImport {
   unmappedAccounts: number
 }
 
-/** Dia a partir do qual buscar: um pouco antes da última importada, ou FIRST_SYNC_DAYS na primeira vez. */
+/** Início da busca: um pouco antes da última importada que não é parcela futura, ou FIRST_SYNC_DAYS na primeira vez. */
 function syncFrom(data: Data): string {
-  const latest = data.transactions.filter((t) => t.external_id).reduce((max, t) => (t.date > max ? t.date : max), '')
-  return latest ? addDays(latest, -OVERLAP_DAYS) : addDays(todayString(), -FIRST_SYNC_DAYS)
+  const today = todayString()
+  const latest = data.transactions.filter((t) => t.external_id && t.date <= today).reduce((max, t) => (t.date > max ? t.date : max), '')
+  return latest ? addDays(latest, -OVERLAP_DAYS) : addDays(today, -FIRST_SYNC_DAYS)
 }
 
 /** Contas com dono sem nenhuma importada ainda (ex.: cartão ligado depois da conta corrente): buscam um período maior. */
