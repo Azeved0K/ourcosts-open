@@ -23,6 +23,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         VITE_SUPABASE_URL: '',
+        VITE_SITE_URL: 'http://localhost:5190',
         VITE_SUPABASE_ANON_KEY: '',
         SUPABASE_URL: '',
         SUPABASE_ANON_KEY: '',
@@ -41,6 +42,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         VITE_SUPABASE_URL: 'https://exemplo.supabase.co',
+        VITE_SITE_URL: 'http://localhost:5191',
         VITE_SUPABASE_ANON_KEY: 'chave-de-teste',
         VITE_USE_REMOTE_DB: 'true',
       },
