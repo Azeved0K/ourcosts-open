@@ -1,4 +1,4 @@
-// Cliente Supabase do MCP: mesma URL e chave pública do app; sessão salva só para este usuário.
+// Login do MCP: cliente Supabase só para a sessão (os dados passam pela API); sessão salva só para este usuário.
 import { createClient } from '@supabase/supabase-js'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -21,7 +21,14 @@ function readEnv() {
   const url = process.env.SUPABASE_URL ?? env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL
   const key = process.env.SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error(`SUPABASE_URL e SUPABASE_ANON_KEY não encontrados em ${file}`)
-  return { url, key }
+  return { url, key, apiUrl: process.env.OURCOSTS_API_URL ?? env.OURCOSTS_API_URL }
+}
+
+/** Endereço do OurCosts publicado (ou do npm run dev), sem barra no final. */
+export function apiUrl() {
+  const { apiUrl: value } = readEnv()
+  if (!value) throw new Error('OURCOSTS_API_URL não encontrado em backend/.env (ex.: https://seu-app.vercel.app).')
+  return value.replace(/\/+$/, '')
 }
 
 // Armazena a sessão (e o verificador PKCE do login) num arquivo com permissão 600.

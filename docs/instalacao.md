@@ -82,7 +82,7 @@ O MeuPluggy atualiza os dados uma vez por dia, então uma compra de hoje pode ap
 
 ## 8. MCP local (opcional)
 
-A pasta `backend/mcp/` tem um servidor MCP para registrar gastos conversando com o Claude Code. Ele roda na sua máquina e grava como você, com as mesmas regras de acesso do banco.
+A pasta `backend/mcp/` tem um servidor MCP para registrar gastos conversando com o Claude Code. Ele roda na sua máquina e lê e grava pela mesma API do painel, como você: vale a mesma validação e as mesmas regras de acesso.
 
 1. **No Supabase**, em Authentication > URL Configuration > Redirect URLs, adicione:
 
@@ -90,7 +90,9 @@ A pasta `backend/mcp/` tem um servidor MCP para registrar gastos conversando com
    http://127.0.0.1:54329/callback
    ```
 
-2. **Faça o login uma vez.** O comando abre o Google no navegador e guarda a sessão em `~/.config/ourcosts/session.json`.
+2. **Aponte para o OurCosts publicado.** No `backend/.env`, preencha `OURCOSTS_API_URL` com o endereço do site, por exemplo `https://seu-app.vercel.app`.
+
+3. **Faça o login uma vez.** O comando abre o Google no navegador e guarda a sessão em `~/.config/ourcosts/session.json`.
 
    ```sh
    cd backend
@@ -98,7 +100,7 @@ A pasta `backend/mcp/` tem um servidor MCP para registrar gastos conversando com
    npm run mcp:login
    ```
 
-3. **Registre no Claude Code**, ainda dentro da pasta `backend`:
+4. **Registre no Claude Code**, ainda dentro da pasta `backend`:
 
    ```sh
    claude mcp add ourcosts --scope user -- node "$PWD/mcp/server.mjs"

@@ -1,15 +1,10 @@
-// Regra da ferramenta editar_movimentacao: monta só o que mudou e grava. Recebe o cliente do banco para poder ser testada sem ele.
+// Regra da ferramenta editar_movimentacao: aplica só o que mudou sobre a movimentação carregada da API.
+import { findCards } from './rules.mjs'
 
-function check(res) {
-  if (res.error) throw new Error(res.error.message)
-  return res.data
-}
-
-/** Devolve { row } com a movimentação já alterada, ou { error } com o motivo de não ter alterado. */
-export async function editMovement({ supabase, ctx, resolvePerson, args: a }) {
-  const found = check(await supabase.from('transactions').select('id,person,method').eq('id', a.id))
-  if (found.length === 0) return { error: 'Movimentação não encontrada.' }
-  const [current] = found
+/** Devolve { row } com a movimentação inteira já alterada, pronta para gravar, ou { error } com o motivo de não ter alterado. */
+export function editMovement({ data, ctx, resolvePerson, args: a }) {
+  const current = data.transactions.find((t) => t.id === a.id)
+  if (!current) return { error: 'Movimentação não encontrada.' }
 
   const patch = {}
   if (a.descricao !== undefined) patch.description = a.descricao.trim()
@@ -30,16 +25,11 @@ export async function editMovement({ supabase, ctx, resolvePerson, args: a }) {
     if (a.cartao) return { error: 'Cartão só vale quando a forma é credito.' }
     if (a.forma !== undefined) patch.card_id = null
   } else if (a.cartao) {
-    const owner = patch.person ?? current.person
-    const cards = check(await supabase.from('cards').select('id,name').eq('person', owner).ilike('name', `%${a.cartao}%`))
+    const cards = findCards(data.cards, a.cartao, patch.person ?? current.person)
     if (cards.length === 0) return { error: `Cartão "${a.cartao}" não encontrado para essa pessoa.` }
     patch.card_id = cards[0].id
   }
 
   if (Object.keys(patch).length === 0) return { error: 'Nada para alterar: informe ao menos um campo além do id.' }
-  const rows = check(
-    await supabase.from('transactions').update(patch).eq('id', a.id).select('description,amount,direction,method,category,date'),
-  )
-  if (rows.length === 0) return { error: 'Não consegui alterar: sem permissão para essa movimentação.' }
-  return { row: rows[0] }
+  return { row: { ...current, ...patch }, patch }
 }

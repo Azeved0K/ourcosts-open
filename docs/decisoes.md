@@ -28,8 +28,10 @@
 
 **Escolha:** TypeScript nas funções da Vercel, no plano gratuito, que suspende o serviço em vez de cobrar quando passa do limite.
 
-## MCP ainda fala direto com o Supabase
+## MCP usa a mesma API do painel
 
-**Contexto:** o servidor MCP em `backend/mcp` roda na máquina de quem usa, com a sessão da pessoa e o RLS valendo.
+**Contexto:** o servidor MCP em `backend/mcp` roda na máquina de quem usa e consultava o Supabase direto.
 
-**Escolha:** por enquanto ele não passa pela API. Próximo passo: trocar as consultas dele por chamadas a `/api/data`.
+**Escolha:** ele lê com `GET /api/data` e grava com `POST /api/data`, usando o token da sessão de login. O Supabase fica só para o login, como no frontend. As regras das ferramentas (contas do mês, fatura, edição) ficam em `backend/mcp/rules.mjs` e rodam sobre os dados carregados.
+
+**Motivo:** um caminho só para o banco. O que o MCP grava passa pela mesma validação e pelo mesmo limite de chamadas que o painel.
