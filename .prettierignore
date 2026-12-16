@@ -2,4 +2,3 @@ dist
 test-results
 playwright-report
 package-lock.json
-mcp/package-lock.json

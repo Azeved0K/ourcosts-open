@@ -1,0 +1,24 @@
+{
+  "name": "ourcosts-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "API do OurCosts (funções da Vercel em ../api) e servidor MCP local",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "mcp:login": "node mcp/login.mjs",
+    "mcp:start": "node mcp/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@supabase/supabase-js": "2.119.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

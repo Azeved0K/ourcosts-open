@@ -4,3 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # versões fixadas: cada atualização chega como PR, com o CI conferindo testes, vulnerabilidades e licenças
+  - package-ecosystem: npm
+    directories: [/, /frontend, /backend]
+    schedule:
+      interval: weekly
+    groups:
+      dependencias:
+        patterns: ['*']

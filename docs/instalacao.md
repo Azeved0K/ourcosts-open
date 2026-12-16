@@ -8,7 +8,7 @@ Tudo abaixo cabe nos planos gratuitos.
 
 1. **Crie um projeto** em https://supabase.com.
 
-2. **Rode o schema.** Abra o SQL Editor, cole o conteúdo inteiro de `supabase/schema.sql` e execute. Ele cria as tabelas e as regras de acesso, e pode rodar de novo sem duplicar nada.
+2. **Rode o schema.** Abra o SQL Editor, cole o conteúdo inteiro de `database/schema.sql` e execute. Ele cria as tabelas e as regras de acesso, e pode rodar de novo sem duplicar nada.
 
 3. **Anote a URL e a chave `anon`** em Project Settings > API. Elas vão para `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 
@@ -26,17 +26,17 @@ Tudo abaixo cabe nos planos gratuitos.
 
 4. **Em Authentication > URL Configuration**, coloque o endereço do site em Site URL. Enquanto não publicar, use `http://localhost:5173`.
 
-O app também aceita entrar por link no e-mail. Para o e-mail sair com a cara do OurCosts, cole `supabase/templates/magic-link.html` em Authentication > Emails > Magic Link.
+O app também aceita entrar por link no e-mail. Para o e-mail sair com a cara do OurCosts, cole `database/templates/magic-link.html` em Authentication > Emails > Magic Link.
 
 ## 3. Publicar na Vercel
 
-1. **Importe o repositório** em https://vercel.com/new. A Vercel reconhece o Vite sozinha.
+1. **Importe o repositório** em https://vercel.com/new. Instalação, build e pasta publicada já vêm do `vercel.json`: o site sai de `frontend/dist` e as rotas de `api/` chamam o código de `backend/`.
 
-2. **Cadastre as variáveis** em Settings > Environment Variables. O modelo de cada uma está em `.env.example`. As obrigatórias são `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_SITE_URL`.
+2. **Cadastre as variáveis** em Settings > Environment Variables. Os modelos estão em `frontend/.env.example` e `backend/.env.example`. As obrigatórias são `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_SITE_URL` (frontend) e `SUPABASE_URL` e `SUPABASE_ANON_KEY` (backend), com os mesmos valores do Supabase.
 
 3. **Faça o deploy** e volte ao Supabase para trocar a Site URL pelo endereço publicado, por exemplo `https://seu-app.vercel.app`.
 
-Outro serviço de hospedagem também funciona, desde que rode as funções da pasta `api/`. Sem elas, o painel funciona, mas o assistente, o ditado no Brave e o banco ficam desligados.
+Outro serviço de hospedagem também funciona, desde que rode as funções da pasta `api/`. Sem elas o painel não carrega os dados, porque toda leitura e gravação passa pelo backend.
 
 ## 4. Primeiro acesso
 
@@ -46,13 +46,13 @@ Quem faz esse cadastro vira a primeira pessoa do painel. Ele só funciona uma ve
 
 Para trocar os nomes ou liberar o e-mail da outra pessoa, use os cards das pessoas em Ajustes. Quem começou sozinho inclui a outra pessoa no card Usar em casal, também em Ajustes.
 
-Instalação feita antes do modo para uma pessoa: rode o `supabase/schema.sql` de novo no SQL Editor. Ele só atualiza a função de cadastro e as regras de acesso, sem apagar dados.
+Instalação feita antes do modo para uma pessoa: rode o `database/schema.sql` de novo no SQL Editor. Ele só atualiza a função de cadastro e as regras de acesso, sem apagar dados.
 
 ## 5. Assistente com IA (NVIDIA)
 
 1. **Gere a chave** em https://build.nvidia.com (Get API Key).
 
-2. **Coloque em `NVIDIA_API_KEY`** no `.env` e na Vercel. Essa chave fica só no servidor: nunca use o prefixo `VITE_` nela.
+2. **Coloque em `NVIDIA_API_KEY`** no `backend/.env` e na Vercel. Essa chave fica só no servidor: nunca use o prefixo `VITE_` nela.
 
 3. **Opcional:** troque os modelos em `NVIDIA_MODELS` (ids separados por vírgula; o primeiro é o padrão) e o modelo que lê fotos de nota fiscal em `NVIDIA_VISION_MODEL`.
 
@@ -64,7 +64,7 @@ No Chrome e no Safari o ditado usa o reconhecimento de voz do próprio navegador
 
 1. **Gere a chave** em https://console.groq.com/keys.
 
-2. **Coloque em `GROQ_API_KEY`** no `.env` e na Vercel.
+2. **Coloque em `GROQ_API_KEY`** no `backend/.env` e na Vercel.
 
 Sem essa chave, o ditado no Brave avisa que a transcrição não foi configurada.
 
@@ -74,7 +74,7 @@ O botão Sincronizar banco, em Movimentações, traz as transações das contas 
 
 1. **Conecte os bancos** no MeuPluggy e autorize cada um na sua aplicação do https://dashboard.pluggy.ai (conector MeuPluggy). Anote o id do item de cada banco.
 
-2. **Preencha** `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `PLUGGY_ITEM_IDS` no `.env` e na Vercel. Se a outra pessoa tem a própria aplicação na Pluggy, use os mesmos nomes com `_2`.
+2. **Preencha** `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `PLUGGY_ITEM_IDS` no `backend/.env` e na Vercel. Se a outra pessoa tem a própria aplicação na Pluggy, use os mesmos nomes com `_2`.
 
 3. **Sincronize uma vez.** As contas aparecem em Ajustes > Contas do banco: escolha o dono de cada uma e, nas de cartão, a qual cartão do painel as compras vão. Depois sincronize de novo.
 
@@ -82,7 +82,7 @@ O MeuPluggy atualiza os dados uma vez por dia, então uma compra de hoje pode ap
 
 ## 8. MCP local (opcional)
 
-A pasta `mcp/` tem um servidor MCP para registrar gastos conversando com o Claude Code. Ele roda na sua máquina e grava como você, com as mesmas regras de acesso do banco.
+A pasta `backend/mcp/` tem um servidor MCP para registrar gastos conversando com o Claude Code. Ele roda na sua máquina e grava como você, com as mesmas regras de acesso do banco.
 
 1. **No Supabase**, em Authentication > URL Configuration > Redirect URLs, adicione:
 
@@ -93,15 +93,15 @@ A pasta `mcp/` tem um servidor MCP para registrar gastos conversando com o Claud
 2. **Faça o login uma vez.** O comando abre o Google no navegador e guarda a sessão em `~/.config/ourcosts/session.json`.
 
    ```sh
-   cd mcp
-   npm install
-   npm run login
+   cd backend
+   npm ci
+   npm run mcp:login
    ```
 
-3. **Registre no Claude Code**, ainda dentro da pasta `mcp`:
+3. **Registre no Claude Code**, ainda dentro da pasta `backend`:
 
    ```sh
-   claude mcp add ourcosts --scope user -- node "$PWD/server.mjs"
+   claude mcp add ourcosts --scope user -- node "$PWD/mcp/server.mjs"
    ```
 
 Exemplos de pedido: "registra 45,90 no mercado no Pix", "paguei a faculdade", "meu saldo da conta é 130,03", "quanto falta pagar este mês?".

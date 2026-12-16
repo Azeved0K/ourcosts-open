@@ -22,16 +22,21 @@ jobs:
         with:
           node-version: '22' # a menor versão aceita no engines do package.json
           cache: npm
-      - run: npm ci
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            backend/package-lock.json
+      - run: npm run setup
+      # vulnerabilidade alta ou crítica em qualquer lado bloqueia o merge
       - run: npm audit --audit-level=high
-      - name: Pacotes vulneráveis do MCP
-        working-directory: mcp
-        run: npm audit --audit-level=high
+      - run: npm audit --audit-level=high --prefix frontend
+      - run: npm audit --audit-level=high --prefix backend
+      - run: npm run licenses
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test # sobe o app pelo webServer do playwright.config.ts
+      - run: npm run test:e2e # sobe o app pelo webServer de tests/playwright.config.ts
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
