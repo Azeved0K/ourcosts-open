@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiAvailable, authClient, isDemo } from '../infra/auth'
 import { isCoupleReady, loadAll, persist, setupCouple, type Op } from '../infra/data'
 import { DEMO_EMAIL, resetDemo } from '../infra/demo/demoData'
@@ -212,9 +212,16 @@ export default function App() {
     return () => sub.subscription.unsubscribe()
   }, [])
 
+  // gravações em andamento e quantas já começaram: uma leitura que cruzou com uma gravação traz dado velho
+  const pendingWrites = useRef(0)
+  const writeCount = useRef(0)
+
   const reload = useCallback(async () => {
     try {
-      setData(await loadAll())
+      const startedAt = writeCount.current
+      const loaded = await loadAll()
+      if (pendingWrites.current > 0 || writeCount.current !== startedAt) return
+      setData(loaded)
     } catch (e) {
       setError(`Não foi possível carregar os dados: ${(e as Error).message}`)
     }
@@ -261,10 +268,17 @@ export default function App() {
   /** Aplica a mudança na tela na hora e grava em seguida; se falhar, recarrega. */
   function apply(ops: Op[], next: Data) {
     setData(next)
-    persist(ops, next).catch((e: Error) => {
-      setError(`Não foi possível salvar: ${e.message}`)
-      reload()
-    })
+    writeCount.current++
+    pendingWrites.current++
+    persist(ops, next)
+      .then(() => {
+        pendingWrites.current--
+      })
+      .catch((e: Error) => {
+        pendingWrites.current--
+        setError(`Não foi possível salvar: ${e.message}`)
+        reload()
+      })
   }
 
   /** Valor da fatura digitado em Cartões: guarda só a parte que não vem das compras no crédito lançadas no app. */
