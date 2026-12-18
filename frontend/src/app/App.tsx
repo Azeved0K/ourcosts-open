@@ -212,15 +212,20 @@ export default function App() {
     return () => sub.subscription.unsubscribe()
   }, [])
 
-  // gravações em andamento e quantas já começaram: uma leitura que cruzou com uma gravação traz dado velho
+  // uma leitura que cruza com uma gravação pode trazer dado velho: ela espera as gravações e lê depois
   const pendingWrites = useRef(0)
   const writeCount = useRef(0)
+  const reloadAfterWrites = useRef(false)
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async function loadFresh(): Promise<void> {
+    if (pendingWrites.current > 0) {
+      reloadAfterWrites.current = true
+      return
+    }
     try {
       const startedAt = writeCount.current
       const loaded = await loadAll()
-      if (pendingWrites.current > 0 || writeCount.current !== startedAt) return
+      if (writeCount.current !== startedAt) return loadFresh()
       setData(loaded)
     } catch (e) {
       setError(`Não foi possível carregar os dados: ${(e as Error).message}`)
@@ -265,18 +270,20 @@ export default function App() {
   const me = data?.people.find((p) => (p.emails ?? []).some((e) => e.toLowerCase() === email?.toLowerCase()))
   const activeFilter: Filter = filter ?? me?.id ?? 'all'
 
-  /** Aplica a mudança na tela na hora e grava em seguida; se falhar, recarrega. */
+  /** Aplica a mudança na tela na hora e grava em seguida; se falhar, recarrega depois das gravações em andamento. */
   function apply(ops: Op[], next: Data) {
     setData(next)
     writeCount.current++
     pendingWrites.current++
     persist(ops, next)
-      .then(() => {
-        pendingWrites.current--
-      })
       .catch((e: Error) => {
-        pendingWrites.current--
         setError(`Não foi possível salvar: ${e.message}`)
+        reloadAfterWrites.current = true
+      })
+      .finally(() => {
+        pendingWrites.current--
+        if (pendingWrites.current > 0 || !reloadAfterWrites.current) return
+        reloadAfterWrites.current = false
         reload()
       })
   }

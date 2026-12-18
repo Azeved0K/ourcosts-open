@@ -67,18 +67,23 @@ test('registro excluído não volta quando a tela recarrega antes de a gravaçã
 
   let stored = { ...emptyData, transactions: [transaction('5b0f6a0e-8f3c-4a43-9d4b-2f7a3c1e9b11', 'Padaria do teste')] }
   let reads = 0
+  let writing: Promise<void> | null = null
   await page.route('**://exemplo.supabase.co/**', (route) => route.abort())
   await page.route('**/api/data', async (route) => {
     if (route.request().method() === 'GET') {
       reads++
-      return route.fulfill({ json: stored })
+      // o banco lê antes de a exclusão gravar, mas a resposta só chega depois que a gravação terminou
+      const snapshot = stored
+      if (writing) await writing
+      return route.fulfill({ json: snapshot })
     }
-    // a gravação demora: a leitura disparada pelo foco chega antes dela
     const { ops } = route.request().postDataJSON() as { ops: { type: string; ids?: string[] }[] }
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    writing = new Promise((resolve) => setTimeout(resolve, 1500))
+    await writing
     for (const op of ops) {
       if (op.type === 'deleteTransactions') stored = { ...stored, transactions: stored.transactions.filter((t) => !op.ids?.includes(t.id)) }
     }
+    writing = null
     return route.fulfill({ status: 204 })
   })
   await page.route('**/api/{chat,conversations,couple}**', (route) => route.fulfill({ json: [] }))
@@ -97,10 +102,8 @@ test('registro excluído não volta quando a tela recarrega antes de a gravaçã
 
   const readsBefore = reads
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect.poll(() => reads).toBeGreaterThan(readsBefore)
-  // a leitura chegou com o registro antigo; ele não pode reaparecer
-  await page.waitForTimeout(500)
-  await expect(row).toHaveCount(0)
-  await page.waitForTimeout(1500)
+  // a recarga do foco espera a gravação e lê de novo depois dela
+  await expect.poll(() => reads, { timeout: 5000 }).toBeGreaterThan(readsBefore)
+  await page.waitForTimeout(2500)
   await expect(row).toHaveCount(0)
 })
