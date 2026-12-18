@@ -45,6 +45,7 @@ async function load(db: SupabaseClient): Promise<Data> {
     budgets,
     goals,
     goalContributions,
+    ignoredBankTransactions,
   ] = await Promise.all([
     db.from('transactions').select(TRANSACTION_COLUMNS).order('date', { ascending: false }),
     db.from('balances').select('id,person,amount,created_at,kind'),
@@ -61,6 +62,7 @@ async function load(db: SupabaseClient): Promise<Data> {
     db.from('budgets').select('category,amount').order('category'),
     db.from('goals').select('id,name,target,deadline,sort,created_at').order('sort'),
     db.from('goal_contributions').select('id,goal_id,person,amount,date,created_at').order('date'),
+    db.from('ignored_bank_transactions').select('external_id'),
   ])
   const allBalances = (check(balances) as Balance[]).map((b) => ({ ...b, amount: num(b.amount) }))
   return {
@@ -81,6 +83,7 @@ async function load(db: SupabaseClient): Promise<Data> {
     budgets: (check(budgets) as Budget[]).map((b) => ({ ...b, amount: num(b.amount) })),
     goals: (check(goals) as Goal[]).map((g) => ({ ...g, target: num(g.target) })),
     goalContributions: (check(goalContributions) as GoalContribution[]).map((c) => ({ ...c, amount: num(c.amount) })),
+    ignoredBankTransactions: (check(ignoredBankTransactions) as { external_id: string }[]).map((i) => i.external_id),
   }
 }
 

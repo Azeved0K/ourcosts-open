@@ -46,6 +46,7 @@ async function plan(page: Page, transactions: unknown[]) {
     cardInvoices: [],
     houseBills: [],
     houseAmounts: [],
+    ignoredBankTransactions: [],
   }
   return page.evaluate(
     async ({ data, feed }) => {

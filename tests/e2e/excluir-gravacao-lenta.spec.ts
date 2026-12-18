@@ -44,6 +44,7 @@ const emptyData = {
   budgets: [],
   goals: [],
   goalContributions: [],
+  ignoredBankTransactions: [],
 }
 
 const session = {

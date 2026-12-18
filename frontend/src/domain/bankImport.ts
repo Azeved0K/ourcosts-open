@@ -143,7 +143,7 @@ export function planBankImport(data: Data, feed: BankFeed): BankImport {
     .filter((a) => !known.has(a.id))
     .map((a) => ({ id: a.id, person: null, card_id: null, name: a.name, kind: a.kind, subtype: a.subtype }))
 
-  const imported = new Set(data.transactions.map((t) => t.external_id).filter(Boolean))
+  const imported = new Set([...data.transactions.map((t) => t.external_id).filter(Boolean), ...data.ignoredBankTransactions])
   const claimed = new Set<string>()
   const now = new Date()
   const transactions: Transaction[] = []

@@ -593,7 +593,13 @@ export default function App() {
 
   function deleteTransactions(ids: string[]) {
     if (!data) return
-    apply([{ type: 'deleteTransactions', ids }], { ...data, transactions: data.transactions.filter((x) => !ids.includes(x.id)) })
+    // no banco quem guarda o ignorado é o gatilho; aqui a tela e o modo demonstração ficam iguais a ele
+    const fromBank = data.transactions.flatMap((x) => (ids.includes(x.id) && x.external_id ? [x.external_id] : []))
+    apply([{ type: 'deleteTransactions', ids }], {
+      ...data,
+      transactions: data.transactions.filter((x) => !ids.includes(x.id)),
+      ignoredBankTransactions: [...data.ignoredBankTransactions, ...fromBank],
+    })
     setTxModal(null)
   }
 

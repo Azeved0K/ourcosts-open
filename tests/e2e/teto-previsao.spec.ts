@@ -86,6 +86,7 @@ async function loadScenario(
     budgets: scenario.budgets ?? [],
     goals: [],
     goalContributions: [],
+    ignoredBankTransactions: [],
   }
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [DEMO_KEY, JSON.stringify(data)])
   await page.reload()

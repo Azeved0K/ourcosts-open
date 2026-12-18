@@ -961,6 +961,15 @@ test('sincronizar banco: conta nova pede dono, importa sem repetir e marca a sus
   await list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ }).click()
   await page.getByRole('button', { name: 'Não é repetida' }).click()
   await expect(list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ })).not.toContainText('Parece repetida')
+
+  // a importada que foi excluída não volta na próxima sincronização
+  await list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ }).click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click()
+  await expect(list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Sincronizar banco' }).click()
+  await expect(page.getByRole('status')).toContainText('0 movimentações novas')
+  await expect(list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ })).toHaveCount(0)
 })
 
 test('sincronizar banco: pagamento de conta da casa marca a conta como paga e não vira movimentação repetida', async ({ page }) => {
@@ -983,6 +992,7 @@ test('sincronizar banco: pagamento de conta da casa marca a conta como paga e n�
       budgets: [],
       goals: [],
       goalContributions: [],
+      ignoredBankTransactions: [],
       bankAccounts: [
         { id: 'conta-corrente', person: 'p1', card_id: null, name: 'Conta Itaú final 1234', kind: 'BANK', subtype: 'CHECKING_ACCOUNT' },
       ],

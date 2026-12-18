@@ -185,4 +185,6 @@ export interface Data {
   budgets: Budget[]
   goals: Goal[]
   goalContributions: GoalContribution[]
+  /** external_id das movimentações do banco excluídas: a sincronização pula */
+  ignoredBankTransactions: string[]
 }

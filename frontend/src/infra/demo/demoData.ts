@@ -24,6 +24,7 @@ export function demoLoad(): Data {
       if (!saved.budgets) saved.budgets = []
       if (!saved.goals) saved.goals = []
       if (!saved.goalContributions) saved.goalContributions = []
+      if (!saved.ignoredBankTransactions) saved.ignoredBankTransactions = []
       return saved
     }
   } catch {
@@ -50,6 +51,7 @@ function demoFresh(): Data {
     flexBalances: [],
     budgets: demoBudgets(),
     ...demoGoals(),
+    ignoredBankTransactions: [],
   }
 }
 

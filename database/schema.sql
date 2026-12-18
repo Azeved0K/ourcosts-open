@@ -188,6 +188,25 @@ create table if not exists goal_contributions (
 
 create index if not exists goal_contributions_goal on goal_contributions (goal_id);
 
+-- Movimentações do banco que o casal excluiu: a sincronização não importa de novo.
+create table if not exists ignored_bank_transactions (
+  external_id text primary key,
+  created_at  timestamptz not null default now()
+);
+
+create or replace function remember_ignored_bank_transaction() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  insert into ignored_bank_transactions (external_id) values (old.external_id) on conflict do nothing;
+  return old;
+end $$;
+
+drop trigger if exists transactions_remember_ignored on transactions;
+create trigger transactions_remember_ignored
+  before delete on transactions
+  for each row when (old.external_id is not null)
+  execute function remember_ignored_bank_transaction();
+
 -- Listas iniciais do Caderninho (só se ainda não houver nenhuma).
 insert into shopping_lists (name, sort)
 select v.name, v.sort from (values ('Mercado', 0), ('Falta em casa', 1)) as v(name, sort)
@@ -209,7 +228,7 @@ begin
   foreach t in array array[
     'balances', 'cards', 'house_bills', 'house_amounts', 'transactions', 'card_invoices', 'categories',
     'shopping_lists', 'shopping_items', 'chat_conversations', 'chat_messages', 'wishlist_items',
-    'bank_accounts', 'budgets', 'goals', 'goal_contributions'
+    'bank_accounts', 'budgets', 'goals', 'goal_contributions', 'ignored_bank_transactions'
   ] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists members_all on %I', t);
