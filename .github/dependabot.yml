@@ -4,11 +4,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # versões fixadas: cada atualização chega como PR, com o CI conferindo testes, vulnerabilidades e licenças
+  # só PR de segurança no npm: o limite 0 desliga a atualização de rotina
   - package-ecosystem: npm
     directories: [/, /frontend, /backend]
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     groups:
-      dependencias:
+      seguranca:
+        applies-to: security-updates
         patterns: ['*']
