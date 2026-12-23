@@ -70,7 +70,7 @@ Sem essa chave, o ditado no Brave avisa que a transcrição não foi configurada
 
 ## 7. Banco pela Pluggy (opcional)
 
-O botão Sincronizar banco, em Movimentações, traz as transações das contas conectadas no MeuPluggy (https://meu.pluggy.ai, gratuito para uso pessoal).
+O botão Sincronizar banco, em Movimentações, traz as transações das contas conectadas no MeuPluggy (https://meu.pluggy.ai, gratuito para uso pessoal). O app também sincroniza sozinho ao abrir ou voltar para ele, se a última vez naquele aparelho foi há mais de 12 horas.
 
 1. **Conecte os bancos** no MeuPluggy e autorize cada um na sua aplicação do https://dashboard.pluggy.ai (conector MeuPluggy). Anote o id do item de cada banco.
 
@@ -109,6 +109,10 @@ A pasta `backend/mcp/` tem um servidor MCP para registrar gastos conversando com
 Exemplos de pedido: "registra 45,90 no mercado no Pix", "paguei a faculdade", "meu saldo da conta é 130,03", "quanto falta pagar este mês?".
 
 Para desconectar, apague `~/.config/ourcosts/session.json`.
+
+## Instalar no iPhone
+
+No Safari, abra o site publicado, toque em Compartilhar e depois em Adicionar à Tela de Início.
 
 ## Como os números são calculados
 
