@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import BuyModal from '../movements/BuyModal'
-import MoreMenu from '../../shared/MoreMenu'
+import MoreMenu, { type MoreMenuItem } from '../../shared/MoreMenu'
+import { PHONE_QUERY, useMediaQuery } from '../../shared/useMediaQuery'
 import Icon from '../../shared/icons'
 import { sameGoalName } from '../goals/Goals'
 import { fmt, money, parseMoney, withCardCharges } from '../../domain/lib'
@@ -82,26 +83,89 @@ function Price({ value }: { value: number | null }) {
   )
 }
 
+interface InterestRowProps {
+  item: WishItem
+  url: string | null
+  owner: string
+  /** já existe uma meta com o nome dele */
+  isGoal: boolean
+  onBuy: () => void
+  onToGoal: () => void
+  onEdit: () => void
+  onRemove: () => void
+}
+
+/** Interesse no celular: nome (que é o link da loja), preço e Comprar; o resto fica nos três pontos. */
+function InterestRow({ item, url, owner, isGoal, onBuy, onToGoal, onEdit, onRemove }: InterestRowProps) {
+  const canBeGoal = item.price != null && item.price > 0 && !isGoal
+  const menuItems: MoreMenuItem[] = [
+    ...(canBeGoal ? [{ label: 'Virar meta', onSelect: onToGoal }] : []),
+    { label: 'Editar', onSelect: onEdit },
+    { label: 'Excluir', onSelect: onRemove, isDanger: true },
+  ]
+  const details = [item.store !== 'Outro' && item.store, `Anotado por ${owner}`, isGoal && 'Já virou meta'].filter(Boolean).join(' · ')
+
+  return (
+    <li className="interest-card interest-row">
+      <div className="interest-top">
+        <div>
+          {url ? (
+            <a className="interest-name" href={url} target="_blank" rel="noopener noreferrer">
+              {item.name}
+            </a>
+          ) : (
+            <strong className="interest-name">{item.name}</strong>
+          )}
+          <small className="muted">{details}</small>
+        </div>
+        <MoreMenu label={`Mais ações de ${item.name}`} items={menuItems} />
+      </div>
+      <div className="interest-top">
+        <Price value={item.price} />
+        <button className="btn interest-buy" onClick={onBuy}>
+          Comprar
+        </button>
+      </div>
+    </li>
+  )
+}
+
 /** Aba Interesses: produtos que o casal quer comprar; "Comprar" abre a escolha de quem paga e como. */
 export function InterestsPage({ data, me, actions, addRequest }: { data: Data; me: string; actions: InterestActions; addRequest: number }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [buying, setBuying] = useState<WishItem | null>(null)
+  const isPhone = useMediaQuery(PHONE_QUERY)
+  // no celular o formulário só aparece quando pedido
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  // cada pedido é um objeto novo, para o efeito rolar até o formulário depois que ele está na tela
+  const [formRequest, setFormRequest] = useState<{ focusesLink: boolean } | null>(null)
 
   const linkInput = useRef<HTMLInputElement>(null)
   const lastRequest = useRef(addRequest)
 
-  // o Adicionar da barra de cima começa um interesse novo: limpa o formulário e foca no link
-  useEffect(() => {
-    if (addRequest === lastRequest.current) return
-    lastRequest.current = addRequest
+  /** Começa um interesse novo: limpa o formulário e foca no link. */
+  function startNew() {
     setEditingId(null)
     setForm(EMPTY_FORM)
     setError(null)
-    linkInput.current?.scrollIntoView({ block: 'center' })
-    linkInput.current?.focus()
+    setIsFormOpen(true)
+    setFormRequest({ focusesLink: true })
+  }
+
+  // o Adicionar da barra; antes de pintar, porque o iPhone só abre o teclado com o foco ainda dentro do toque
+  useLayoutEffect(() => {
+    if (addRequest === lastRequest.current) return
+    lastRequest.current = addRequest
+    startNew()
   }, [addRequest])
+
+  useEffect(() => {
+    if (!formRequest) return
+    linkInput.current?.scrollIntoView({ block: 'center' })
+    if (formRequest.focusesLink) linkInput.current?.focus()
+  }, [formRequest])
 
   const wanted = data.wishlist.filter((w) => !w.bought)
   const bought = data.wishlist.filter((w) => w.bought)
@@ -112,13 +176,15 @@ export function InterestsPage({ data, me, actions, addRequest }: { data: Data; m
     setEditingId(item.id)
     setForm({ url: item.url ?? '', name: item.name, price: item.price == null ? '' : fmt(item.price) })
     setError(null)
-    linkInput.current?.scrollIntoView({ block: 'center' })
+    setIsFormOpen(true)
+    setFormRequest({ focusesLink: false })
   }
 
   function reset() {
     setEditingId(null)
     setForm(EMPTY_FORM)
     setError(null)
+    setIsFormOpen(false)
   }
 
   /** Ao colar ou sair do link, preenche o nome se ainda estiver vazio. */
@@ -158,79 +224,110 @@ export function InterestsPage({ data, me, actions, addRequest }: { data: Data; m
     if (editingId === item.id) reset()
   }
 
+  const heading = (
+    <div className="card-title">
+      <h2>Interesses</h2>
+      <small className="muted">
+        {wanted.length} {wanted.length === 1 ? 'interesse' : 'interesses'} · {money(total)}
+      </small>
+    </div>
+  )
+
   return (
     <div className="house-page interests roomy">
-      <section className="card interest-add">
-        <div className="interest-head">
-          <div className="card-title">
-            <h2>Interesses</h2>
-            <small className="muted">
-              {wanted.length} {wanted.length === 1 ? 'interesse' : 'interesses'} · {money(total)}
-            </small>
-          </div>
-        </div>
-        <p className="ov-label">Cole o link: o nome é preenchido sozinho quando der, e você pode corrigir. O preço é sempre digitado.</p>
-
-        <form className="interest-form" onSubmit={submit}>
-          <label className="interest-field link">
-            Link do produto
-            <input
-              ref={linkInput}
-              inputMode="url"
-              value={form.url}
-              placeholder="https://..."
-              onChange={(e) => setForm({ ...form, url: e.target.value })}
-              onPaste={(e) => {
-                e.preventDefault()
-                fillName(e.clipboardData.getData('text'))
-              }}
-              onBlur={(e) => fillName(e.target.value)}
-            />
-          </label>
-          <label className="interest-field">
-            Nome
-            <input
-              value={form.name}
-              maxLength={MAX_NAME_CHARS}
-              placeholder="Preenchido pelo link"
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </label>
-          <label className="interest-field price">
-            Preço
-            <input
-              inputMode="decimal"
-              value={form.price}
-              placeholder="R$ 0,00"
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-            />
-          </label>
-          <div className="interest-form-actions">
-            <button type="submit" className="btn primary">
-              {editingId ? 'Salvar' : 'Adicionar'}
+      {isPhone && (
+        <div className="page-head">
+          {heading}
+          {!isFormOpen && (
+            <button className="btn primary" onClick={startNew}>
+              <Icon name="plus" /> Colar link
             </button>
-            {editingId && (
-              <button type="button" className="btn ghost" onClick={reset}>
-                Cancelar
+          )}
+        </div>
+      )}
+      {(!isPhone || isFormOpen) && (
+        <section className="card interest-add">
+          {!isPhone && <div className="interest-head">{heading}</div>}
+          <p className="ov-label">Cole o link: o nome é preenchido sozinho quando der, e você pode corrigir. O preço é sempre digitado.</p>
+
+          <form className="interest-form" onSubmit={submit}>
+            <label className="interest-field link">
+              Link do produto
+              <input
+                ref={linkInput}
+                inputMode="url"
+                value={form.url}
+                placeholder="https://..."
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+                onPaste={(e) => {
+                  e.preventDefault()
+                  fillName(e.clipboardData.getData('text'))
+                }}
+                onBlur={(e) => fillName(e.target.value)}
+              />
+            </label>
+            <label className="interest-field">
+              Nome
+              <input
+                value={form.name}
+                maxLength={MAX_NAME_CHARS}
+                placeholder="Preenchido pelo link"
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </label>
+            <label className="interest-field price">
+              Preço
+              <input
+                inputMode="decimal"
+                value={form.price}
+                placeholder="R$ 0,00"
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+              />
+            </label>
+            <div className="interest-form-actions">
+              <button type="submit" className="btn primary">
+                {editingId ? 'Salvar' : 'Adicionar'}
               </button>
-            )}
-          </div>
-        </form>
-        {error && (
-          <div className="banner error" role="alert">
-            {error}
-          </div>
-        )}
-      </section>
+              {(editingId || isPhone) && (
+                <button type="button" className="btn ghost" onClick={reset}>
+                  Cancelar
+                </button>
+              )}
+            </div>
+          </form>
+          {error && (
+            <div className="banner error" role="alert">
+              {error}
+            </div>
+          )}
+        </section>
+      )}
 
       {wanted.length === 0 ? (
         <section className="card">
-          <p className="muted">Nenhum interesse ainda. Cole o link do primeiro acima.</p>
+          <p className="muted">
+            Nenhum interesse ainda. {isPhone ? 'Toque em Colar link para anotar o primeiro.' : 'Cole o link do primeiro acima.'}
+          </p>
         </section>
       ) : (
         <ul className="interest-grid">
           {wanted.map((item) => {
             const url = item.url ? normalizeUrl(item.url) : null
+            if (isPhone) {
+              return (
+                <InterestRow
+                  key={item.id}
+                  item={item}
+                  url={url}
+                  owner={personName(item.person)}
+                  isGoal={data.goals.some((g) => sameGoalName(g.name, item.name))}
+                  onBuy={() => setBuying(item)}
+                  onToGoal={() => actions.toGoal(item)}
+                  onEdit={() => edit(item)}
+                  onRemove={() => remove(item)}
+                />
+              )
+            }
             return (
               <li key={item.id} className="interest-card">
                 <div className="interest-photo" aria-hidden="true">

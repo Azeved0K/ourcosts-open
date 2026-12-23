@@ -8,7 +8,8 @@ const SYNC_INTERVAL_MS = 12 * 60 * 60_000
 // depois de uma falha, espera antes de tentar de novo
 const RETRY_INTERVAL_MS = 10 * 60_000
 
-function lastSync(): number {
+/** Hora da última sincronização neste aparelho; 0 quando ainda não houve. */
+export function lastBankSync(): number {
   try {
     return Number(localStorage.getItem(LAST_SYNC_KEY) ?? 0)
   } catch {
@@ -16,12 +17,14 @@ function lastSync(): number {
   }
 }
 
-export function markBankSynced() {
+export function markBankSynced(): number {
+  const now = Date.now()
   try {
-    localStorage.setItem(LAST_SYNC_KEY, String(Date.now()))
+    localStorage.setItem(LAST_SYNC_KEY, String(now))
   } catch {
     // sem armazenamento: sincroniza de novo na próxima abertura
   }
+  return now
 }
 
 export function useAutoBankSync(data: Data | null, sync: () => Promise<string>, onError: (message: string) => void) {
@@ -31,7 +34,7 @@ export function useAutoBankSync(data: Data | null, sync: () => Promise<string>, 
     // sem conta com dono não há o que importar
     if (!apiAvailable || !data?.bankAccounts.some((a) => a.person)) return
     const now = Date.now()
-    if (now - lastSync() < SYNC_INTERVAL_MS || now - lastAttempt.current < RETRY_INTERVAL_MS) return
+    if (now - lastBankSync() < SYNC_INTERVAL_MS || now - lastAttempt.current < RETRY_INTERVAL_MS) return
     lastAttempt.current = now
     sync().catch((e: Error) => onError(`Não foi possível sincronizar o banco: ${e.message}`))
   }, [data, sync, onError])

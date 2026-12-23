@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import type { Actions } from '../../app/App'
 import type { HomeTarget } from './Home'
 import BigMoney from '../../shared/BigMoney'
@@ -6,6 +6,7 @@ import BalanceModal from './BalanceModal'
 import BudgetBox from './BudgetBox'
 import ForecastBox from './ForecastBox'
 import Icon from '../../shared/icons'
+import { PHONE_QUERY, useMediaQuery, WIDE_QUERY } from '../../shared/useMediaQuery'
 import MonthReview from './MonthReview'
 import SubscriptionsBox from './SubscriptionsBox'
 import { CardFace, nextInvoices } from '../cards/Cards'
@@ -14,8 +15,8 @@ import {
   cashIncome,
   currentMonth,
   houseMonth,
+  houseAmountOf,
   housePurchases,
-  houseShare,
   hasVoucher,
   latestBalance,
   money,
@@ -49,54 +50,98 @@ const pct = (part: number, total: number) => (total > 0 ? Math.max(0, (part / to
 const dd = (day: number) => String(day).padStart(2, '0')
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+type OverviewTab = 'current' | 'upcoming'
+
+const OVERVIEW_TABS: { id: OverviewTab; label: string }[] = [
+  { id: 'current', label: 'Este mês' },
+  { id: 'upcoming', label: 'Próximos meses' },
+]
+
 export default function Overview({ data, month, filter, actions, onMonth, onEditCard, onOpen, onSettle, onAsk }: Props) {
   const summary = summarize(data, month, filter)
   const monthLabel = monthName(month).toLowerCase()
   const [isBalanceOpen, setIsBalanceOpen] = useState(false)
 
-  const bills = summary.expenseLines.filter((l) => !l.movement)
+  const isWide = useMediaQuery(WIDE_QUERY)
+  const isPhone = useMediaQuery(PHONE_QUERY)
+  const [tab, setTab] = useState<OverviewTab>('current')
+
+  const billLines = summary.expenseLines.filter((l) => !l.movement)
+
+  const expenses = <MonthExpenses key="expenses" data={data} lines={summary.expenseLines} filter={filter} onOpen={onOpen} />
+  const budgets = <BudgetBox key="budgets" data={data} month={month} actions={actions} />
+  const bills = <Bills key="bills" lines={billLines} data={data} month={month} filter={filter} actions={actions} isCompact={isPhone} />
+  const forecast = <ForecastBox key="forecast" data={data} month={month} filter={filter} />
+  const subscriptions = <SubscriptionsBox key="subscriptions" data={data} month={month} filter={filter} />
+  const installments = <Installments key="installments" data={data} month={month} filter={filter} />
+  const house = <HouseSplit key="house" data={data} month={month} filter={filter} onSettle={onSettle} onOpen={onOpen} isCompact={isPhone} />
+  const topSpends = <TopSpends key="top-spends" data={data} month={month} filter={filter} onOpen={onOpen} />
+  const cards = (
+    <CardsCompact
+      key="cards"
+      data={data}
+      cards={data.cards.filter((c) => filter === 'all' || c.person === filter)}
+      month={month}
+      onMonth={onMonth}
+      onEdit={onEditCard}
+      onManage={() => onOpen('cards')}
+    />
+  )
+  const nextMonths = (
+    <NextMonths
+      key="next-months"
+      data={data}
+      month={month}
+      filter={filter}
+      incomeLines={summary.incomeLines}
+      monthLabel={monthLabel}
+      onMonth={onMonth}
+    />
+  )
+  const review = <MonthReview key="review" data={data} month={month} filter={filter} onAsk={onAsk} />
+
+  // colunas da tela larga; na média, cada card da direita segue embaixo do vizinho da esquerda
+  const left = [expenses, bills, subscriptions, house, cards]
+  const right = [budgets, forecast, installments, topSpends, nextMonths]
+  // no celular os cards se dividem entre as abas
+  const tabCards: Record<OverviewTab, ReactElement[]> = {
+    current: [bills, forecast, expenses, budgets, topSpends, house, review],
+    upcoming: [nextMonths, installments, subscriptions, cards],
+  }
 
   return (
     <div className="ov roomy">
-      <MonthSummary data={data} month={month} filter={filter} monthLabel={monthLabel} onUpdate={() => setIsBalanceOpen(true)} />
+      <MonthSummary
+        data={data}
+        month={month}
+        filter={filter}
+        monthLabel={monthLabel}
+        isCompact={isPhone}
+        onUpdate={() => setIsBalanceOpen(true)}
+      />
 
-      <Attention lines={bills} data={data} month={month} filter={filter} actions={actions} />
+      <Attention lines={billLines} data={data} month={month} filter={filter} actions={actions} />
 
-      <div className="ov-row ov-pair">
-        <MonthExpenses data={data} lines={summary.expenseLines} filter={filter} onOpen={onOpen} />
-        <BudgetBox data={data} month={month} actions={actions} />
-      </div>
+      {isPhone && (
+        <div className="seg seg-round" role="group" aria-label="Período">
+          {OVERVIEW_TABS.map((t) => (
+            <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="ov-row ov-pair">
-        <Bills lines={bills} data={data} month={month} filter={filter} actions={actions} />
-        <ForecastBox data={data} month={month} filter={filter} />
-      </div>
+      {isWide ? (
+        <div className="ov-columns">
+          <div className="ov-column">{left}</div>
+          <div className="ov-column">{right}</div>
+        </div>
+      ) : (
+        <div className="ov-column">{isPhone ? tabCards[tab] : left.flatMap((card, i) => [card, right[i]])}</div>
+      )}
 
-      <div className="ov-row ov-pair">
-        <SubscriptionsBox data={data} month={month} filter={filter} />
-        <Installments data={data} month={month} filter={filter} />
-      </div>
-
-      <div className="ov-row ov-pair">
-        <HouseSplit data={data} month={month} filter={filter} onSettle={onSettle} />
-        <TopSpends data={data} month={month} filter={filter} onOpen={onOpen} />
-      </div>
-
-      <div className="ov-row ov-pair">
-        <CardsCompact
-          data={data}
-          cards={data.cards.filter((c) => filter === 'all' || c.person === filter)}
-          month={month}
-          onMonth={onMonth}
-          onEdit={onEditCard}
-          onManage={() => onOpen('cards')}
-        />
-        <NextMonths data={data} month={month} filter={filter} incomeLines={summary.incomeLines} monthLabel={monthLabel} onMonth={onMonth} />
-      </div>
-
-      <div className="ov-row ov-pair">
-        <MonthReview data={data} month={month} filter={filter} onAsk={onAsk} />
-      </div>
+      {!isPhone && review}
 
       {isBalanceOpen && <BalanceModal data={data} filter={filter} actions={actions} onClose={() => setIsBalanceOpen(false)} />}
     </div>
@@ -109,12 +154,15 @@ function MonthSummary({
   month,
   filter,
   monthLabel,
+  isCompact,
   onUpdate,
 }: {
   data: Data
   month: string
   filter: Filter
   monthLabel: string
+  /** só resultado e saldos, para o celular */
+  isCompact: boolean
   onUpdate: () => void
 }) {
   const s = summarize(data, month, filter)
@@ -136,6 +184,39 @@ function MonthSummary({
   const vrNow = voucherNow(data, filter)
   const flexNow = voucherNow(data, filter, 'flex')
   const hasAccountBalance = ids.some((id) => latestBalance(data, id))
+  const result = <BigMoney value={s.balance} size="xl" isSigned className={s.balance >= 0 ? 'pos' : ''} />
+  const accountBalance = (
+    <div className="ov-mini">
+      <p className="ov-label">Saldo da conta</p>
+      {hasAccountBalance ? <strong className="ov-mini-value">{money(today)}</strong> : <p className="ov-note">Não registrado</p>}
+    </div>
+  )
+
+  if (isCompact) {
+    const voucherText = (label: string, value: number | null) => `${label} ${value == null ? 'não registrado' : money(value)}`
+    return (
+      <section className="card ov-summary ov-summary-compact">
+        <h2 className="sr-only">Resumo de {monthLabel}</h2>
+        <div className="ov-summary-row">
+          <div>
+            <p className="ov-label">Resultado do mês</p>
+            {result}
+          </div>
+          {accountBalance}
+        </div>
+        <div className="ov-summary-row">
+          {hasVoucher(data, filter) && (
+            <p className="muted small">
+              {voucherText('VR', vrNow)} · {voucherText('Flexível', flexNow)}
+            </p>
+          )}
+          <button type="button" className="linkish" onClick={onUpdate}>
+            Atualizar saldos
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="card ov-summary">
@@ -148,13 +229,10 @@ function MonthSummary({
       <div className="ov-summary-grid">
         <div>
           <p className="ov-label">Resultado do mês</p>
-          <BigMoney value={s.balance} size="xl" isSigned className={s.balance >= 0 ? 'pos' : ''} />
+          {result}
           <p className="ov-note">{resultText}</p>
         </div>
-        <div className="ov-mini">
-          <p className="ov-label">Saldo da conta</p>
-          {hasAccountBalance ? <strong className="ov-mini-value">{money(today)}</strong> : <p className="ov-note">Não registrado</p>}
-        </div>
+        {accountBalance}
         {hasVoucher(data, filter) && (
           <div className="ov-mini">
             <p className="ov-label">Saldo do VR</p>
@@ -267,7 +345,24 @@ function Attention({
 }
 
 /** Contas pendentes do mês, filtráveis por dia de vencimento. As pagas ficam recolhidas. */
-function Bills({ lines, data, month, filter, actions }: { lines: Line[]; data: Data; month: string; filter: Filter; actions: Actions }) {
+function Bills({
+  lines,
+  data,
+  month,
+  filter,
+  actions,
+  isCompact,
+}: {
+  lines: Line[]
+  data: Data
+  month: string
+  filter: Filter
+  actions: Actions
+  /** começa só com o total pendente; a lista abre em Ver contas */
+  isCompact: boolean
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const showsList = !isCompact || isOpen
   const [picked, setPicked] = useState<{ month: string; day: number } | null>(null)
   const [showPaid, setShowPaid] = useState(false)
   const chipsRef = useRef<HTMLDivElement>(null)
@@ -313,7 +408,7 @@ function Bills({ lines, data, month, filter, actions }: { lines: Line[]; data: D
     const left = chip.offsetLeft - strip.offsetLeft
     if (left < strip.scrollLeft || left + chip.offsetWidth > strip.scrollLeft + strip.clientWidth)
       strip.scrollTo({ left: left - (strip.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' })
-  }, [index])
+  }, [index, showsList])
 
   const row = (l: Line) => (
     <li key={l.item.id} className={l.paid ? 'done' : late(dayOf(l)) ? 'late' : ''}>
@@ -338,62 +433,90 @@ function Bills({ lines, data, month, filter, actions }: { lines: Line[]; data: D
 
   return (
     <section className="card bills">
-      <h2>
-        Contas a pagar
-        {day !== undefined && <span className="muted"> · {day ? `Dia ${dd(day)}` : 'Sem vencimento'}</span>}
-      </h2>
-      <BigMoney value={total} />
-      <p className={`bills-when ${inDays != null && inDays < 0 ? 'neg' : ''}`}>{whenText}</p>
-
-      {days.length > 0 && (
-        <div className="chips-nav">
-          <button className="icon-btn" aria-label="Vencimento anterior" disabled={index <= 0} onClick={() => go(index - 1)}>
-            <Icon name="left" />
-          </button>
-          <div className="chips" role="tablist" aria-label="Dia de vencimento" ref={chipsRef}>
-            {days.map((d) => {
-              const n = pending.filter((l) => dayOf(l) === d).length
-              return (
-                <button
-                  key={d}
-                  role="tab"
-                  aria-selected={day === d}
-                  className={`${day === d ? 'on' : ''} ${late(d) ? 'late' : ''}`}
-                  onClick={() => setPicked({ month, day: d })}
-                >
-                  <strong>{d ? dd(d) : 'S/D'}</strong>
-                  <span className="pips" aria-label={`${n} ${n === 1 ? 'conta' : 'contas'}`}>
-                    {Array.from({ length: Math.min(n, 5) }, (_, k) => (
-                      <i key={k} />
-                    ))}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <button className="icon-btn" aria-label="Próximo vencimento" disabled={index >= days.length - 1} onClick={() => go(index + 1)}>
-            <Icon name="right" />
-          </button>
-        </div>
-      )}
-
-      <ul className="list checklist">
-        {visible.map(row)}
-        {lines.length === 0 && <li className="muted">Nenhuma despesa neste mês.</li>}
-        {lines.length > 0 && pending.length === 0 && <li className="muted">Nenhuma conta pendente.</li>}
-        {showPaid && paid.map(row)}
-      </ul>
-      {lines.length > 0 && (
-        <div className="bills-foot">
-          <span className="muted">
-            Pendente no mês: <b>{money(monthTotal)}</b>
+      <div className="ov-head">
+        <h2>
+          Contas a pagar
+          {showsList && day !== undefined && <span className="muted"> · {day ? `Dia ${dd(day)}` : 'Sem vencimento'}</span>}
+        </h2>
+        {!showsList && <strong>{money(monthTotal)}</strong>}
+      </div>
+      {isCompact && (
+        <div className="ov-head">
+          <span className="muted small">
+            {lines.length === 0
+              ? 'Nenhuma despesa neste mês'
+              : pending.length === 0
+                ? 'Tudo pago neste mês'
+                : plural(pending.length, 'conta pendente', 'contas pendentes')}
           </span>
-          {paid.length > 0 && (
-            <button className="linkish" onClick={() => setShowPaid(!showPaid)}>
-              {showPaid ? 'Esconder pagas' : `Mostrar pagas (${paid.length})`}
+          {lines.length > 0 && (
+            <button className="linkish" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+              {isOpen ? 'Esconder contas' : 'Ver contas'}
             </button>
           )}
         </div>
+      )}
+      {showsList && (
+        <>
+          <BigMoney value={total} />
+          <p className={`bills-when ${inDays != null && inDays < 0 ? 'neg' : ''}`}>{whenText}</p>
+
+          {days.length > 0 && (
+            <div className="chips-nav">
+              <button className="icon-btn" aria-label="Vencimento anterior" disabled={index <= 0} onClick={() => go(index - 1)}>
+                <Icon name="left" />
+              </button>
+              <div className="chips" role="tablist" aria-label="Dia de vencimento" ref={chipsRef}>
+                {days.map((d) => {
+                  const n = pending.filter((l) => dayOf(l) === d).length
+                  return (
+                    <button
+                      key={d}
+                      role="tab"
+                      aria-selected={day === d}
+                      className={`${day === d ? 'on' : ''} ${late(d) ? 'late' : ''}`}
+                      onClick={() => setPicked({ month, day: d })}
+                    >
+                      <strong>{d ? dd(d) : 'S/D'}</strong>
+                      <span className="pips" aria-label={`${n} ${n === 1 ? 'conta' : 'contas'}`}>
+                        {Array.from({ length: Math.min(n, 5) }, (_, k) => (
+                          <i key={k} />
+                        ))}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <button
+                className="icon-btn"
+                aria-label="Próximo vencimento"
+                disabled={index >= days.length - 1}
+                onClick={() => go(index + 1)}
+              >
+                <Icon name="right" />
+              </button>
+            </div>
+          )}
+
+          <ul className="list checklist">
+            {visible.map(row)}
+            {lines.length === 0 && <li className="muted">Nenhuma despesa neste mês.</li>}
+            {lines.length > 0 && pending.length === 0 && <li className="muted">Nenhuma conta pendente.</li>}
+            {showPaid && paid.map(row)}
+          </ul>
+          {lines.length > 0 && (
+            <div className="bills-foot">
+              <span className="muted">
+                Pendente no mês: <b>{money(monthTotal)}</b>
+              </span>
+              {paid.length > 0 && (
+                <button className="linkish" onClick={() => setShowPaid(!showPaid)}>
+                  {showPaid ? 'Esconder pagas' : `Mostrar pagas (${paid.length})`}
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
     </section>
   )
@@ -731,11 +854,16 @@ function HouseSplit({
   month,
   filter,
   onSettle,
+  onOpen,
+  isCompact,
 }: {
   data: Data
   month: string
   filter: Filter
   onSettle: (from: string, to: string, amount: number) => void
+  onOpen: (target: HomeTarget) => void
+  /** só o total e o acerto; o detalhe fica na aba Casa */
+  isCompact: boolean
 }) {
   // peso das contas fixas da casa na renda (no casal o total; de uma pessoa, a parte dela)
   const fixedBills = houseMonth(data, month, filter)
@@ -750,7 +878,7 @@ function HouseSplit({
         key: `${bill.id}:${p.id}`,
         person: p.id,
         name: bill.name,
-        amount: Math.round(h.amount * houseShare(bill.share, p.id) * 100) / 100,
+        amount: houseAmountOf(bill, h.amount, p.id),
       }))
       .filter((l) => l.amount > 0)
   })
@@ -787,13 +915,18 @@ function HouseSplit({
             </small>
           )}
         </div>
+        {isCompact && (
+          <button className="linkish" onClick={() => onOpen('house')}>
+            Ver Casa
+          </button>
+        )}
       </div>
       {fixed.length === 0 && purchases.length === 0 ? (
         <p className="muted small">Nada da casa neste mês. Lance as contas fixas na aba Casa ou use a categoria Casa nas movimentações.</p>
       ) : (
         <>
           <BigMoney value={total} />
-          {perPerson.length > 1 && (
+          {!isCompact && perPerson.length > 1 && (
             <div>
               <div className="ov-split-names">
                 {perPerson.map((x) => (
@@ -810,7 +943,7 @@ function HouseSplit({
               </div>
             </div>
           )}
-          {fixed.length > 0 && (
+          {!isCompact && fixed.length > 0 && (
             <div>
               <h3>Contas fixas</h3>
               <ul className="list">
@@ -826,7 +959,7 @@ function HouseSplit({
               </ul>
             </div>
           )}
-          {purchases.length > 0 && (
+          {!isCompact && purchases.length > 0 && (
             <div>
               <h3>Compras para a casa</h3>
               <ul className="list">

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import MoreMenu from '../../shared/MoreMenu'
+import { PHONE_QUERY, useMediaQuery } from '../../shared/useMediaQuery'
 import Icon from '../../shared/icons'
 import type { Actions } from '../../app/App'
 import { currentMonth, fmt, money, monthName, parseMoney, todayDate, withDay, type Filter } from '../../domain/lib'
@@ -75,38 +76,54 @@ export default function Goals({ data, actions, filter, me, addRequest }: GoalsPr
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const isPhone = useMediaQuery(PHONE_QUERY)
+  // no celular o formulário só aparece quando pedido
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  // conta os pedidos, para o efeito focar no nome depois que o formulário está na tela
+  const [formRequest, setFormRequest] = useState(0)
+
   const nameInput = useRef<HTMLInputElement>(null)
   const lastRequest = useRef(addRequest)
 
   const goals = [...data.goals].sort((a, b) => a.sort - b.sort)
 
+  function openForm() {
+    setIsFormOpen(true)
+    setFormRequest((n) => n + 1)
+  }
+
   function startNew() {
     setEditingId(null)
     setForm(EMPTY_GOAL_FORM)
     setError(null)
-    nameInput.current?.scrollIntoView({ block: 'center' })
-    nameInput.current?.focus()
+    openForm()
   }
 
-  // o Adicionar da barra de cima começa uma meta nova
-  useEffect(() => {
+  // o Adicionar da barra; antes de pintar, porque o iPhone só abre o teclado com o foco ainda dentro do toque
+  useLayoutEffect(() => {
     if (addRequest === lastRequest.current) return
     lastRequest.current = addRequest
     startNew()
   }, [addRequest])
 
+  useEffect(() => {
+    if (formRequest === 0) return
+    nameInput.current?.scrollIntoView({ block: 'center' })
+    nameInput.current?.focus()
+  }, [formRequest])
+
   function edit(goal: Goal) {
     setEditingId(goal.id)
     setForm({ name: goal.name, target: fmt(goal.target), deadline: goal.deadline?.slice(0, 7) ?? '' })
     setError(null)
-    nameInput.current?.scrollIntoView({ block: 'center' })
-    nameInput.current?.focus()
+    openForm()
   }
 
   function reset() {
     setEditingId(null)
     setForm(EMPTY_GOAL_FORM)
     setError(null)
+    setIsFormOpen(false)
   }
 
   function submit(e: FormEvent) {
@@ -134,72 +151,88 @@ export default function Goals({ data, actions, filter, me, addRequest }: GoalsPr
     if (editingId === goal.id) reset()
   }
 
+  const heading = (
+    <div className="card-title">
+      <h2>Metas</h2>
+      <small className="muted">
+        {goals.length} {goals.length === 1 ? 'meta' : 'metas'}
+      </small>
+    </div>
+  )
+
   return (
     <div className="house-page goals-page roomy">
-      <section className="card interest-add">
-        <div className="interest-head">
-          <div className="card-title">
-            <h2>Metas</h2>
-            <small className="muted">
-              {goals.length} {goals.length === 1 ? 'meta' : 'metas'}
-            </small>
-          </div>
-        </div>
-        <p className="ov-label">
-          {data.people.length > 1
-            ? 'Metas do casal: cada um guarda quanto puder e a barra mostra a parte de cada um.'
-            : 'Suas metas: guarde quanto puder e a barra mostra quanto falta.'}
-        </p>
-
-        <form className="interest-form" onSubmit={submit} aria-label={editingId ? 'Editar meta' : 'Nova meta'} noValidate>
-          <label className="interest-field">
-            Nome da meta
-            <input
-              ref={nameInput}
-              value={form.name}
-              maxLength={GOAL_NAME_MAX_CHARS}
-              placeholder="Ex.: Viagem de fim de ano"
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </label>
-          <label className="interest-field price">
-            Alvo
-            <input
-              inputMode="decimal"
-              value={form.target}
-              placeholder="R$ 0,00"
-              onChange={(e) => setForm({ ...form, target: e.target.value })}
-            />
-          </label>
-          <label className="interest-field goals-deadline-field">
-            Prazo (opcional)
-            <input type="month" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
-          </label>
-          <div className="interest-form-actions">
-            <button type="submit" className="btn primary">
-              {editingId ? 'Salvar meta' : 'Criar meta'}
+      {isPhone && (
+        <div className="page-head">
+          {heading}
+          {!isFormOpen && (
+            <button className="btn primary" onClick={startNew}>
+              <Icon name="plus" /> Criar meta
             </button>
-            {editingId && (
-              <button type="button" className="btn ghost" onClick={reset}>
-                Cancelar
-              </button>
-            )}
-          </div>
-        </form>
-        {error && (
-          <p className="neg goals-error" role="alert">
-            {error}
+          )}
+        </div>
+      )}
+      {(!isPhone || isFormOpen) && (
+        <section className="card interest-add">
+          {!isPhone && <div className="interest-head">{heading}</div>}
+          <p className="ov-label">
+            {data.people.length > 1
+              ? 'Metas do casal: cada um guarda quanto puder e a barra mostra a parte de cada um.'
+              : 'Suas metas: guarde quanto puder e a barra mostra quanto falta.'}
           </p>
-        )}
-      </section>
+
+          <form className="interest-form" onSubmit={submit} aria-label={editingId ? 'Editar meta' : 'Nova meta'} noValidate>
+            <label className="interest-field">
+              Nome da meta
+              <input
+                ref={nameInput}
+                value={form.name}
+                maxLength={GOAL_NAME_MAX_CHARS}
+                placeholder="Ex.: Viagem de fim de ano"
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </label>
+            <label className="interest-field price">
+              Alvo
+              <input
+                inputMode="decimal"
+                value={form.target}
+                placeholder="R$ 0,00"
+                onChange={(e) => setForm({ ...form, target: e.target.value })}
+              />
+            </label>
+            <label className="interest-field goals-deadline-field">
+              Prazo (opcional)
+              <input type="month" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
+            </label>
+            <div className="interest-form-actions">
+              <button type="submit" className="btn primary">
+                {editingId ? 'Salvar meta' : 'Criar meta'}
+              </button>
+              {(editingId || isPhone) && (
+                <button type="button" className="btn ghost" onClick={reset}>
+                  Cancelar
+                </button>
+              )}
+            </div>
+          </form>
+          {error && (
+            <p className="neg goals-error" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+      )}
 
       {goals.length === 0 ? (
         <section className="card goals-empty">
           <h2>Nenhuma meta ainda</h2>
           <p className="muted">Crie a primeira, por exemplo uma viagem ou uma reserva para emergências.</p>
-          <button className="btn primary" onClick={startNew}>
-            <Icon name="plus" /> Criar meta
-          </button>
+          {!isPhone && (
+            <button className="btn primary" onClick={startNew}>
+              <Icon name="plus" /> Criar meta
+            </button>
+          )}
         </section>
       ) : (
         <ul className="goals-list">

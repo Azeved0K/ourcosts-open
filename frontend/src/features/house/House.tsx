@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import BigMoney from '../../shared/BigMoney'
 import { Cell } from '../movements/Entries'
 import Icon from '../../shared/icons'
-import { fmt, housePurchases, houseShare, money, monthName, monthShort, parseMoney, summarize } from '../../domain/lib'
+import { fmt, houseAmountOf, housePurchases, houseShare, money, monthName, monthShort, parseMoney, summarize } from '../../domain/lib'
 import type { Data, HouseBill, Transaction } from '../../domain/types'
 
 export interface HouseActions {
@@ -24,7 +24,7 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
       .filter((h) => h.month === m)
       .reduce((t, h) => {
         const bill = data.houseBills.find((b) => b.id === h.bill_id)
-        return t + (bill ? h.amount * houseShare(bill.share, person) : 0)
+        return t + (bill ? houseAmountOf(bill, h.amount, person) : 0)
       }, 0)
   const purchases = housePurchases(data, month)
   const purchasesTotal = purchases.reduce((t, p) => t + p.amount, 0)
@@ -34,6 +34,7 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
   const coupleIncome = summarize(data, month, 'all').income
   const paidCount = data.houseAmounts.filter((h) => h.month === month && h.paid).length
   const billsThisMonth = data.houseAmounts.filter((h) => h.month === month).length
+  const withoutAmount = data.houseBills.filter((bill) => !byKey.has(`${bill.id}|${month}`)).length
   const isSolo = data.people.length === 1
 
   return (
@@ -47,6 +48,7 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
         <p className="muted small">
           {coupleIncome > 0 && `${Math.round((monthTotal / coupleIncome) * 100)}% da renda${isSolo ? '' : ' do casal'} · `}
           {paidCount} de {billsThisMonth} pagas
+          {withoutAmount > 0 && ` · ${withoutAmount} sem valor`}
         </p>
         {purchases.length > 0 && (
           <p className="muted small">
@@ -105,7 +107,7 @@ export function HousePage({ data, month, actions }: { data: Data; month: string;
                     {months.map((m) => {
                       const h = byKey.get(`${bill.id}|${m}`)
                       return (
-                        <td key={m} className={h?.paid ? 'paid' : ''}>
+                        <td key={m} className={h && !h.paid ? 'due' : ''}>
                           <div className="cellwrap">
                             <Cell value={h?.amount} onCommit={(v) => actions.setAmount(bill.id, m, v)} />
                             <input

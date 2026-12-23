@@ -5,10 +5,12 @@ import {
   addMonths,
   entersEntries,
   fmt,
+  houseAmountOf,
   houseShare,
   isPending,
   isPlanned,
   METHODS,
+  money,
   monthName,
   monthShort,
   parseMoney,
@@ -135,18 +137,31 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
   const txValues = (t: Transaction) => months.map((m) => (t.date.startsWith(m) ? { amount: t.amount, paid: true } : null))
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-  /** Células só de leitura: valor e marca de pago. */
-  const staticCells = (values: (StaticValue | null)[]) =>
-    values.map((v, i) => (
-      <td key={months[i]} className={v?.paid ? 'paid' : ''}>
-        <div className="cellwrap">
-          <span className="cell static">{v ? fmt(v.amount) : '–'}</span>
-          <span className="paid-mark" aria-label={v?.paid ? 'Pago' : undefined}>
-            {v?.paid ? <Icon name="check" size={14} /> : null}
-          </span>
-        </div>
-      </td>
-    ))
+  /** Células só de leitura: valor e marca de pago; o fundo colorido só aparece na despesa que falta pagar. */
+  const staticCells = (values: (StaticValue | null)[], direction: Transaction['direction'] = 'out') =>
+    values.map((v, i) => {
+      const isDue = direction === 'out' && v != null && !v.paid
+      return (
+        <td key={months[i]} className={isDue ? 'due' : ''}>
+          <div className="cellwrap">
+            <span className="cell static">{v ? fmt(v.amount) : '–'}</span>
+            <span className="paid-mark">
+              {v?.paid && <Icon name="check" size={14} />}
+              {(v?.paid || isDue) && <span className="sr-only">{isDue ? 'Falta pagar' : 'Pago'}</span>}
+            </span>
+          </div>
+        </td>
+      )
+    })
+
+  /** Etiqueta da linha pendente; no grupo pago em parte, diz quantas faltam. Em 6 meses quem marca é a célula. */
+  const dueTag = (rowsValues: (StaticValue | null)[][]) => {
+    if (span !== 1) return null
+    const present = rowsValues.flatMap((v) => v.filter((x) => x != null))
+    const due = present.filter((v) => !v.paid).length
+    if (due === 0) return null
+    return <em className="tag tag-due">{due === present.length ? 'Falta pagar' : `Falta pagar ${due} de ${present.length}`}</em>
+  }
 
   const sumValues = (rowsValues: (StaticValue | null)[][]) =>
     months.map((_, i) => {
@@ -156,7 +171,14 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
     })
 
   /** Linha que agrupa outras (categoria, faturas, casa) e abre para mostrar o detalhe. */
-  const groupRow = (id: string, label: string, tag: string, values: (StaticValue | null)[], children: ReactNode) => {
+  const groupRow = (
+    id: string,
+    label: string,
+    tag: string,
+    rowsValues: (StaticValue | null)[][],
+    direction: Transaction['direction'],
+    children: ReactNode,
+  ) => {
     const isOpen = open.has(id)
     return (
       <Fragment key={id}>
@@ -168,9 +190,10 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
               </span>
               {label}
               <em className="tag">{tag}</em>
+              {direction === 'out' && dueTag(rowsValues)}
             </button>
           </th>
-          {staticCells(values)}
+          {staticCells(sumValues(rowsValues), direction)}
         </tr>
         {isOpen && children}
       </Fragment>
@@ -189,9 +212,10 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
               {row.name}
               {row.isFixed && <em className="tag tag-fixed">Fixo</em>}
               <small>Dia {String(row.day).padStart(2, '0')}</small>
+              {direction === 'out' && dueTag([planValues(row)])}
             </span>
           </th>
-          {staticCells(planValues(row))}
+          {staticCells(planValues(row), direction)}
         </tr>
       ))
 
@@ -205,7 +229,8 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
         `cat|${direction}|${category}`,
         category,
         plural(catTxs.length, 'movimentação', 'movimentações'),
-        sumValues(catTxs.map(txValues)),
+        catTxs.map(txValues),
+        direction,
         catTxs.map((t) => (
           <tr key={t.id} className="house-row sub-row">
             <th scope="row">
@@ -217,7 +242,7 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
                 </small>
               </span>
             </th>
-            {staticCells(txValues(t))}
+            {staticCells(txValues(t), direction)}
           </tr>
         )),
       )
@@ -241,7 +266,8 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
       'faturas',
       'Faturas',
       plural(cardRows.length, 'cartão', 'cartões'),
-      sumValues(cardRows.map((r) => r.values)),
+      cardRows.map((r) => r.values),
+      'out',
       cardRows.map(({ card, values }) => (
         <tr key={card.id} className="house-row sub-row">
           <th scope="row">
@@ -249,6 +275,7 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
               {filter === 'all' && <span className={`dot ${card.person}`} title={personName(card.person)} />}
               {`Fatura ${card.name}`}
               {card.due_day && <small>Dia {String(card.due_day).padStart(2, '0')}</small>}
+              {dueTag([values])}
             </span>
           </th>
           {staticCells(values)}
@@ -262,7 +289,8 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
       const pct = filter === 'all' ? 1 : houseShare(bill.share, filter)
       const values = months.map((m) => {
         const h = data.houseAmounts.find((x) => x.bill_id === bill.id && x.month === m)
-        return h ? { amount: round2(h.amount * pct), paid: h.paid } : null
+        if (!h) return null
+        return { amount: filter === 'all' ? h.amount : houseAmountOf(bill, h.amount, filter), paid: h.paid }
       })
       return { bill, pct, values }
     })
@@ -271,21 +299,26 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
     houseRows.length > 0 &&
     groupRow(
       'casa',
-      'Casa',
+      'Contas da casa',
       plural(houseRows.length, 'conta', 'contas'),
-      sumValues(houseRows.map((r) => r.values)),
+      houseRows.map((r) => r.values),
+      'out',
       houseRows.map(({ bill, pct, values }) => (
         <tr key={bill.id} className="house-row sub-row">
           <th scope="row">
             <span className="rowname static">
               {bill.name}
               {pct < 1 && <em className="tag">{Math.round(pct * 100)}%</em>}
+              {dueTag([values])}
             </span>
           </th>
           {staticCells(values)}
         </tr>
       )),
     )
+
+  // no casal a conta da casa tem uma linha por pessoa, mas é uma conta só
+  const dueCount = new Set(sums[0].expenseLines.filter((l) => !l.paid).map((l) => l.house ?? l.item.id)).size
 
   const total = (label: string, pick: (i: number) => number, cls = '') => (
     <tr className={`total ${cls}`}>
@@ -316,6 +349,18 @@ export default function Entries({ data, month, filter, onOpen }: Props) {
           </div>
         </div>
       </div>
+      {span === 1 && sums[0].expenseLines.length > 0 && (
+        <p className="entries-status">
+          {dueCount > 0 ? (
+            <span className="pill warn">
+              Falta pagar {dueCount} · {money(sums[0].unpaid)}
+            </span>
+          ) : (
+            <span className="pill ok">Tudo pago</span>
+          )}
+          <span>Pago {money(sums[0].paid)}</span>
+        </p>
+      )}
       <div className="tablewrap">
         <table className={span === 1 ? 'single' : ''}>
           <thead>

@@ -51,7 +51,10 @@ export default function BudgetBox({ data, month, actions }: Props) {
   return (
     <section className="card budget-box" ref={box}>
       <div className="ov-head">
-        <h2>Tetos do mês</h2>
+        <h2 className="title-tag">
+          Tetos do mês
+          {data.people.length > 1 && <em className="tag">Do casal</em>}
+        </h2>
         {rows.length > 0 && !isAdding && free.length > 0 && (
           <button className="linkish" data-focus-key="add" onClick={() => setIsAdding(true)}>
             Adicionar teto
@@ -91,7 +94,7 @@ export default function BudgetBox({ data, month, actions }: Props) {
                 key={row.category}
                 row={row}
                 onEdit={() => setEditing(row.category)}
-                onDelete={() => actions.deleteBudget(row.category)}
+                onDelete={() => confirm(`Remover o teto de ${row.category}?`) && actions.deleteBudget(row.category)}
               />
             ),
           )}

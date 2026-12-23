@@ -86,7 +86,7 @@ export interface Transaction {
   created_at: string // quando foi registrada (decide se já estava no saldo informado)
   /** id da transação na Pluggy, quando veio do banco */
   external_id?: string | null
-  /** lançamento que a importada parece repetir; nulo quando não há suspeita */
+  /** lançamento que a importada parece repetir; nulo sem suspeita, vazio quando a pessoa disse que não é a conta da casa */
   duplicate_hint?: string | null
   /** movimentação de outra conta (ex.: outro banco): conta nos meses e categorias, mas não no saldo em conta */
   outside_account?: boolean

@@ -24,8 +24,10 @@ async function reloadOnGoals(page: Page) {
   await expect(page.locator('.goals-page')).toBeVisible()
 }
 
-test('meta com prazo mostra quanto guardar por mês e criar, editar e excluir persistem', async ({ page }) => {
+test('meta com prazo mostra quanto guardar por mês e criar, editar e excluir persistem', async ({ page, isMobile }) => {
   await menu(page, 'Metas')
+  // no celular o formulário abre em Criar meta
+  if (isMobile) await page.getByRole('button', { name: 'Criar meta' }).click()
   await page.getByLabel('Nome da meta').fill('Notebook novo')
   await page.getByLabel('Alvo').fill('1.200,00')
   await page.getByLabel('Prazo (opcional)').fill('2027-04')
@@ -89,9 +91,15 @@ test('aporte e retirada atualizam o guardado e a parte de cada um; retirada maio
   await page.screenshot({ path: test.info().outputPath('metas-aportes.png'), fullPage: true })
 })
 
-test('virar meta num interesse cria a meta com o nome e o preço dele', async ({ page }) => {
+test('virar meta num interesse cria a meta com o nome e o preço dele', async ({ page, isMobile }) => {
   await menu(page, 'Interesses')
-  await page.getByRole('button', { name: 'Virar meta: Aspirador de pó robô' }).click()
+  const interest = page.locator('.interest-card', { hasText: 'Aspirador de pó robô' })
+  if (isMobile) {
+    await interest.getByRole('button', { name: /Mais ações/ }).click()
+    await interest.getByRole('menuitem', { name: 'Virar meta' }).click()
+  } else {
+    await interest.getByRole('button', { name: 'Virar meta: Aspirador de pó robô' }).click()
+  }
 
   const card = goalCard(page, 'Aspirador de pó robô')
   await expect(card).toBeVisible()
@@ -99,20 +107,20 @@ test('virar meta num interesse cria a meta com o nome e o preço dele', async ({
   await expect(card.locator('.goals-plan')).toHaveText('Faltam R$ 899,90. Sem prazo.')
 
   await menu(page, 'Interesses')
-  await expect(page.getByRole('button', { name: 'Aspirador de pó robô já virou meta' })).toBeDisabled()
+  await expect(interest).toContainText('Já virou meta')
   await menu(page, 'Metas')
   await expect(card).toHaveCount(1)
   await page.screenshot({ path: test.info().outputPath('metas-interesse.png'), fullPage: true })
 })
 
-test('card Metas do Início mostra o guardado e abre a aba Metas', async ({ page }) => {
+test('card Metas do Início mostra o guardado e abre a aba Metas', async ({ page, isMobile }) => {
   const card = page.getByLabel('Atalhos').getByRole('button', { name: /^Metas/ })
-  await expect(card.locator('.home-card-metric')).toHaveText('R$ 750,00 de R$ 3.000,00')
+  await expect(card.locator('.home-card-metric')).toHaveText(isMobile ? 'Guardado R$ 750,00' : 'R$ 750,00 de R$ 3.000,00')
   await card.click()
   await expect(goalCard(page, 'Viagem de fim de ano')).toBeVisible()
 })
 
-test('atalhos do Início ficam em 2 linhas de 4 no desktop e em 1 coluna no celular', async ({ page }) => {
+test('atalhos do Início ficam em 2 linhas de 4 no desktop e em 2 colunas no celular', async ({ page }) => {
   const boxes = await page
     .getByLabel('Atalhos')
     .getByRole('button')
@@ -130,7 +138,7 @@ test('atalhos do Início ficam em 2 linhas de 4 no desktop e em 1 coluna no celu
     expect(rows).toHaveLength(2)
     expect(boxes.filter((box) => box.top === rows[0])).toHaveLength(4)
   } else {
-    expect(new Set(boxes.map((box) => box.left)).size).toBe(1)
+    expect(new Set(boxes.map((box) => box.left)).size).toBe(2)
   }
   await page.screenshot({ path: test.info().outputPath('inicio-atalhos.png'), fullPage: true })
 })

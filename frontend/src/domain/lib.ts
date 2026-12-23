@@ -1,4 +1,4 @@
-import type { Balance, Card, Data, Item, Method, Transaction } from './types'
+import type { Balance, Card, Data, HouseBill, Item, Method, Transaction } from './types'
 
 /** Troca as descrições dos pagamentos por rótulos genéricos só na exibição (os nomes reais ficam em data). */
 export function maskDescriptions(data: Data): Data {
@@ -61,6 +61,16 @@ export function monthTransactions(data: Data, month: string, filter: 'all' | str
   return data.transactions
     .filter((t) => t.date.startsWith(month) && (filter === 'all' || t.person === filter))
     .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
+}
+
+/** Categorias da mais usada para a menos usada no mês; o empate vai para a mais usada de sempre. */
+export function categoriesByUse(data: Data, month: string, person: string, direction: Transaction['direction']): string[] {
+  const used = data.transactions.filter((t) => t.person === person && t.direction === direction)
+  const uses = (category: string, start: string) => used.filter((t) => t.category === category && t.date.startsWith(start)).length
+  return allCategories(data)
+    .map((name) => ({ name, inMonth: uses(name, month), ever: uses(name, '') }))
+    .sort((a, b) => b.inMonth - a.inMonth || b.ever - a.ever)
+    .map((c) => c.name)
 }
 
 /** Os maiores gastos já pagos do mês, quanto eles somam e o gasto pago do mês inteiro. */
@@ -209,8 +219,7 @@ export function houseMonth(data: Data, month: string, filter: Filter) {
     .map((bill) => {
       const h = data.houseAmounts.find((x) => x.bill_id === bill.id && x.month === month)
       if (!h) return null
-      const pct = filter === 'all' ? 1 : houseShare(bill.share, filter)
-      return { bill, total: h.amount, mine: round2(h.amount * pct), paid: h.paid }
+      return { bill, total: h.amount, mine: filter === 'all' ? h.amount : houseAmountOf(bill, h.amount, filter), paid: h.paid }
     })
     .filter((x): x is NonNullable<typeof x> => x != null)
   return { bills, total: bills.reduce((t, b) => t + b.total, 0), mine: bills.reduce((t, b) => t + b.mine, 0) }
@@ -278,6 +287,12 @@ export function withCardCharges(data: Data): Data {
 
 /** Parte de uma pessoa numa conta da casa (p1 fica com `share`, p2 com o resto). */
 export const houseShare = (share: number, person: string) => (person === 'p1' ? share : 1 - share)
+
+/** Valor que uma pessoa paga numa conta da casa: p1 arredonda e p2 fica com o resto, para as partes somarem o total. */
+export function houseAmountOf(bill: HouseBill, amount: number, person: string): number {
+  const first = round2(amount * bill.share)
+  return person === 'p1' ? first : round2(amount - first)
+}
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -398,7 +413,7 @@ export function summarize(data: Data, month: string, filter: Filter): Summary {
         category: 'Casa',
         sort: 10_000 + bill.sort,
       }
-      addExpense({ item, amount: round2(h.amount * pct), paid: h.paid, house: bill.id })
+      addExpense({ item, amount: houseAmountOf(bill, h.amount, person), paid: h.paid, house: bill.id })
     }
   }
 
