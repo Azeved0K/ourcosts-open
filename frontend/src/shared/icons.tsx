@@ -10,6 +10,7 @@ const paths = {
   right: 'M9 18l6-6-6-6',
   trend: 'M22 7l-8.5 8.5-5-5L2 17M16 7h6v6',
   card: 'M2 5h20v14H2zM2 10h20M6 15h4',
+  bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
   menu: 'M4 6h16M4 12h16M4 18h16',
   panel: 'M3 3h18v18H3zM9 3v18',
   home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
