@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import Icon, { type IconName } from '../../shared/icons'
 import { houseMonth, money, monthName, monthTransactions, summarize, type Filter } from '../../domain/lib'
 import { MascotStage } from '../../shared/Mascot'
+import { PHONE_QUERY, useMediaQuery } from '../../shared/useMediaQuery'
 import type { Data } from '../../domain/types'
 
 const MAX_QUESTION_CHARS = 1_000
@@ -14,6 +15,8 @@ interface HomeCard {
   title: string
   description: string
   metric: string
+  /** o mesmo número em poucas palavras, para a grade do celular */
+  shortMetric: string
 }
 
 interface HomeProps {
@@ -37,6 +40,10 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
   const goalsSaved = data.goalContributions.reduce((sum, c) => sum + c.amount, 0)
   const goalsTarget = data.goals.reduce((sum, g) => sum + g.target, 0)
   const isCouple = data.people.length > 1
+  const cardsMetric = `${cards} ${cards === 1 ? 'cartão' : 'cartões'}`
+  const houseLabel = isCouple ? 'Sua parte' : 'Total'
+  const houseMine = money(houseMonth(data, month, filter).mine)
+  const wishedCount = `${wished.length} ${wished.length === 1 ? 'item' : 'itens'}`
   const goalsMetric = data.goals.length === 0 ? 'Nenhuma meta' : `${money(goalsSaved)} de ${money(goalsTarget)}`
 
   return [
@@ -46,6 +53,7 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
       title: 'Visão geral',
       description: 'Saldo, contas a pagar e o resumo do mês.',
       metric: `Saldo de ${label}: ${money(summary.balance)}`,
+      shortMetric: `Saldo ${money(summary.balance)}`,
     },
     {
       target: 'movements',
@@ -53,6 +61,7 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
       title: 'Movimentações',
       description: 'Compras, Pix e entradas avulsas do extrato.',
       metric: `${movements} ${movements === 1 ? 'movimentação' : 'movimentações'} em ${label}`,
+      shortMetric: `${movements} no mês`,
     },
     {
       target: 'entries',
@@ -60,20 +69,23 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
       title: 'Lançamentos',
       description: 'Despesas e rendas mês a mês, por categoria.',
       metric: `A pagar em ${label}: ${money(summary.unpaid)}`,
+      shortMetric: summary.unpaid > 0 ? `Falta ${money(summary.unpaid)}` : 'Tudo pago',
     },
     {
       target: 'cards',
       icon: 'card',
       title: 'Cartões',
       description: 'Faturas, limites e compras no crédito.',
-      metric: `${cards} ${cards === 1 ? 'cartão' : 'cartões'}`,
+      metric: cardsMetric,
+      shortMetric: cardsMetric,
     },
     {
       target: 'house',
       icon: 'home',
       title: 'Casa',
       description: isCouple ? 'Contas da casa e a parte de cada um.' : 'Contas da casa do mês.',
-      metric: `${isCouple ? 'Sua parte' : 'Total'} em ${label}: ${money(houseMonth(data, month, filter).mine)}`,
+      metric: `${houseLabel} em ${label}: ${houseMine}`,
+      shortMetric: `${houseLabel} ${houseMine}`,
     },
     {
       target: 'notebook',
@@ -81,13 +93,15 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
       title: 'Caderninho',
       description: 'Listas de compras e o que falta em casa.',
       metric: `${pendingItems} ${pendingItems === 1 ? 'item pendente' : 'itens pendentes'}`,
+      shortMetric: `${pendingItems} ${pendingItems === 1 ? 'pendente' : 'pendentes'}`,
     },
     {
       target: 'interests',
       icon: 'heart',
       title: 'Interesses',
       description: isCouple ? 'Produtos que queremos comprar, com link e valor.' : 'Produtos que você quer comprar, com link e valor.',
-      metric: `${wished.length} ${wished.length === 1 ? 'item' : 'itens'} · ${money(wishedTotal)}`,
+      metric: `${wishedCount} · ${money(wishedTotal)}`,
+      shortMetric: wishedCount,
     },
     {
       target: 'goals',
@@ -97,6 +111,7 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
         ? 'Caixinhas do casal: viagem, reserva e o que mais quiserem juntar.'
         : 'Caixinhas para viagem, reserva e o que mais quiser juntar.',
       metric: goalsMetric,
+      shortMetric: data.goals.length === 0 ? 'Nenhuma' : `Guardado ${money(goalsSaved)}`,
     },
   ]
 }
@@ -104,6 +119,7 @@ function buildCards(data: Data, month: string, filter: Filter): HomeCard[] {
 /** Tela inicial: boas-vindas, pedido rápido ao assistente e atalhos para as abas principais. */
 export function HomePage({ data, month, filter, name, onOpen, onAsk }: HomeProps) {
   const [question, setQuestion] = useState('')
+  const isPhone = useMediaQuery(PHONE_QUERY)
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -119,7 +135,7 @@ export function HomePage({ data, month, filter, name, onOpen, onAsk }: HomeProps
         <MascotStage filter={filter} mood="idle" />
         <div className="home-hero-body">
           <h1>Olá, {name}!</h1>
-          <p className="muted">Seja bem-vindo ao OurCosts. O que você quer fazer hoje?</p>
+          {!isPhone && <p className="muted">Seja bem-vindo ao OurCosts. O que você quer fazer hoje?</p>}
           <form className="home-ask" onSubmit={onSubmit}>
             <label className="sr-only" htmlFor="home-question">
               Peça algo ao assistente
@@ -128,7 +144,7 @@ export function HomePage({ data, month, filter, name, onOpen, onAsk }: HomeProps
               id="home-question"
               type="text"
               maxLength={MAX_QUESTION_CHARS}
-              placeholder="Peça algo ao assistente: registre um gasto, resuma o mês..."
+              placeholder={isPhone ? 'Peça algo ao assistente' : 'Peça algo ao assistente: registre um gasto, resuma o mês...'}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
             />
@@ -146,8 +162,8 @@ export function HomePage({ data, month, filter, name, onOpen, onAsk }: HomeProps
               <Icon name={card.icon} size={20} />
             </span>
             <strong>{card.title}</strong>
-            <span className="muted small">{card.description}</span>
-            <span className="home-card-metric">{card.metric}</span>
+            {!isPhone && <span className="muted small">{card.description}</span>}
+            <span className="home-card-metric">{isPhone ? card.shortMetric : card.metric}</span>
           </button>
         ))}
       </nav>

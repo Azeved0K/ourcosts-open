@@ -1,7 +1,7 @@
 // Importação do banco: transforma o que o backend leu do banco (/api/pluggy) em movimentações, contas e saldo do painel.
-import { addMonths, currentMonth, houseShare } from './lib'
+import { addMonths, currentMonth, housePurchases, houseShare } from './lib'
 import { addDays, todayString } from './week'
-import type { Balance, BankAccount, Data, HouseAmount, Transaction } from './types'
+import type { Balance, BankAccount, Data, HouseAmount, HouseBill, Transaction } from './types'
 
 /** Conta lida do banco, como o backend devolve. */
 export interface BankFeedAccount {
@@ -106,6 +106,10 @@ function findPending(data: Data, t: BankFeedTransaction, person: string, claimed
 
 const plainText = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+/** O valor é o total da conta ou a parte da pessoa; meio centavo pode ter sido arredondado para qualquer lado. */
+const paysHouseBill = (amount: number, total: number, bill: HouseBill, person: string) =>
+  cents(amount) === cents(total) || Math.abs(cents(amount) - total * houseShare(bill.share, person) * 100) < 0.99
+
 /** Conta da aba Casa do mês que o banco pagou: valor do total ou da parte da pessoa, e categoria Casa ou o nome da conta na descrição. */
 function findHouseBill(data: Data, t: BankFeedTransaction, person: string, claimed: Set<string>): HouseAmount | undefined {
   if (t.direction !== 'out' || t.method === 'credito') return undefined
@@ -114,9 +118,25 @@ function findHouseBill(data: Data, t: BankFeedTransaction, person: string, claim
   return data.houseAmounts.find((h) => {
     const bill = data.houseBills.find((b) => b.id === h.bill_id)
     if (!bill || h.month !== month || claimed.has(`casa:${h.bill_id}:${h.month}`)) return false
-    const sameAmount = cents(t.amount) === cents(h.amount) || cents(t.amount) === cents(h.amount * houseShare(bill.share, person))
-    return sameAmount && (t.category === 'Casa' || description.includes(plainText(bill.name)))
+    return paysHouseBill(t.amount, h.amount, bill, person) && (t.category === 'Casa' || description.includes(plainText(bill.name)))
   })
+}
+
+/** Compras da categoria Casa com o valor de uma conta da aba Casa do mês (id da compra e da conta): contam em dobro até a pessoa decidir. */
+export function findHouseRepeats(data: Data, month: string): Map<string, string> {
+  const repeats = new Map<string, string>()
+  const amounts = data.houseAmounts.filter((h) => h.month === month)
+  for (const t of housePurchases(data, month)) {
+    // no crédito a compra é parte da fatura e no vale sai do saldo dele: nenhuma das duas pode sumir
+    if (t.method === 'credito' || t.method === 'vale' || t.duplicate_hint === '') continue
+    const bills = data.houseBills.filter((bill) =>
+      amounts.some((h) => h.bill_id === bill.id && paysHouseBill(t.amount, h.amount, bill, t.person)),
+    )
+    const description = plainText(t.description)
+    const match = bills.find((bill) => description.includes(plainText(bill.name))) ?? bills[0]
+    if (match) repeats.set(t.id, match.id)
+  }
+  return repeats
 }
 
 /** Procura um lançamento feito à mão que a transação do banco parece repetir; devolve o texto da suspeita. */

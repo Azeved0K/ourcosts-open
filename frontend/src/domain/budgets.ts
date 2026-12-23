@@ -1,4 +1,4 @@
-import { houseShare, SETTLE_PREFIX, type Filter } from './lib'
+import { houseAmountOf, SETTLE_PREFIX, type Filter } from './lib'
 import type { Data, Transaction } from './types'
 
 /** ok abaixo de 80% do teto, alerta de 80% a 100%, estourado acima de 100%. */
@@ -28,7 +28,7 @@ export function spentByCategory(data: Data, month: string, filter: Filter = 'all
   for (const h of data.houseAmounts) {
     if (h.month !== month) continue
     const bill = data.houseBills.find((b) => b.id === h.bill_id)
-    if (bill) add(HOUSE_CATEGORY, filter === 'all' ? h.amount : h.amount * houseShare(bill.share, filter))
+    if (bill) add(HOUSE_CATEGORY, filter === 'all' ? h.amount : houseAmountOf(bill, h.amount, filter))
   }
   return cents
 }

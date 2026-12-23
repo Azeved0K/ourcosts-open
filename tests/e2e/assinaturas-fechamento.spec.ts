@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openUpcoming, pickCouple } from './apoio'
 import type { Budget, Data, GoalContribution, Transaction } from '../../frontend/src/domain/types'
 
 const DEMO_KEY = 'gastos-casal-demo-v1'
@@ -22,11 +23,6 @@ async function openOverview(page: Page) {
   await openDrawer(page)
   await page.getByRole('button', { name: 'Visão geral', exact: true }).click()
   await expect(page.locator('.ov-summary')).toBeVisible()
-}
-
-async function pickCouple(page: Page) {
-  await openDrawer(page)
-  await page.getByRole('button', { name: 'Casal', exact: true }).locator('visible=true').first().click()
 }
 
 const tx = (fields: Partial<Transaction> & Pick<Transaction, 'date' | 'amount' | 'category' | 'description'>): Transaction => ({
@@ -148,6 +144,7 @@ async function loadScenario(page: Page) {
 
 test('assinaturas lista só as cobranças repetidas e soma o total por mês e por ano', async ({ page }) => {
   const box = page.locator('.subs')
+  await openUpcoming(page)
   // filtro do Bruno: só a Netflix
   await expect(box.locator('.subs-item')).toHaveCount(1)
   await expect(box.locator('.subs-item')).toContainText('Netflix')
@@ -189,6 +186,7 @@ test('acerto da casa em dois meses com valores parecidos não aparece como assin
   await openOverview(page)
 
   const box = page.locator('.subs')
+  await openUpcoming(page)
   await expect(box.locator('.subs-item')).toHaveCount(1)
   await expect(box).not.toContainText('Acerto da casa')
   await expect(box.locator('.subs-monthly')).toHaveText('R$ 55,90')
@@ -214,6 +212,7 @@ test('mercado e posto repetidos com valor parecido não aparecem como assinatura
   await openOverview(page)
 
   const box = page.locator('.subs')
+  await openUpcoming(page)
   await expect(box.locator('.subs-item')).toHaveCount(1)
   await expect(box).not.toContainText('FULANO DE TAL')
   await expect(box).not.toContainText('POSTO CENTRAL')

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import Icon from '../../shared/icons'
-import { addMonths, currentMonth, fmt, invoiceMonth, money, monthName, monthShort, parseMoney } from '../../domain/lib'
+import { addMonths, currentMonth, fmt, invoiceMonth, money, monthName, monthShort, parseMoney, todayDate, withDay } from '../../domain/lib'
 import { Cell } from '../movements/Entries'
 import type { Card, CardStyle, Data, Person, Transaction } from '../../domain/types'
 
@@ -202,7 +202,67 @@ export function CardsPage({
   )
 }
 
-/** Um cartão: a fatura do mês escolhido em destaque, paga ou não, e as próximas. */
+interface InvoiceValueProps {
+  card: Card
+  data: Data
+  month: string
+  label: string
+  onCommit: InvoiceActions['setAmount']
+}
+
+/** Valor da fatura de um mês, que se edita no lugar. */
+function InvoiceValue({ card, data, month, label, onCommit }: InvoiceValueProps) {
+  return (
+    <label className="invoice-next-value">
+      <span className="sr-only">
+        {label} de {lower(month)} (R$)
+      </span>
+      <span className="cur" aria-hidden="true">
+        R$
+      </span>
+      <Cell value={invoice(data, card, month).amount ?? undefined} onCommit={(v) => onCommit(card.id, month, v)} />
+    </label>
+  )
+}
+
+/** Bloco cinza com a fatura que ainda dá para mudar: a do mês ou, se ela já foi paga, a próxima. */
+function HighlightedInvoice({
+  card,
+  data,
+  month,
+  isNext,
+  onCommit,
+}: Omit<InvoiceValueProps, 'label'> & {
+  isNext: boolean
+}) {
+  const today = todayDate()
+  const closes = closingDate(card, month)
+  const isPaid = invoice(data, card, month).paid
+  const status = isPaid ? 'Paga' : closes == null ? null : today > closes ? 'Fechada' : 'Aberta'
+  const receivesPurchases = closes != null && invoiceMonth(card, today) === month
+
+  return (
+    <div className="invoice-now">
+      <div className="invoice-now-head">
+        <span>
+          {isNext ? `Próxima: ${lower(month)}` : `Fatura de ${lower(month)}`}
+          {card.due_day ? ` · vence ${dd(card.due_day)}/${month.slice(5)}` : ''}
+        </span>
+        {status && <span className="pill">{status}</span>}
+      </div>
+      <label className="invoice-now-value">
+        <span className="sr-only">Valor da fatura de {lower(month)} (R$)</span>
+        <span className="cur" aria-hidden="true">
+          R$
+        </span>
+        <Cell value={invoice(data, card, month).amount ?? undefined} onCommit={(v) => onCommit(card.id, month, v)} />
+      </label>
+      {isNext && receivesPurchases && <small>Novas compras entram aqui</small>}
+    </div>
+  )
+}
+
+/** Um cartão: a fatura do mês escolhido, as próximas e o destaque na que ainda falta pagar. */
 function CardPanel({
   card,
   data,
@@ -218,11 +278,14 @@ function CardPanel({
 }) {
   const focus = month
   const focusInvoice = invoice(data, card, focus)
-  const after = [1, 2, 3, 4].map((i) => addMonths(focus, i))
   const free = freeLimit(data, card)
-  const today = new Date().toLocaleDateString('sv-SE')
+  const today = todayDate()
   const closes = closingDate(card, focus)
   const isClosed = closes != null && today > closes
+  const isPaid = focusInvoice.paid
+  // com a fatura do mês paga, o destaque passa para a próxima
+  const highlighted = isPaid ? addMonths(focus, 1) : focus
+  const after = [1, 2, 3, 4].map((i) => addMonths(focus, i)).filter((m) => m > highlighted)
   const [isPurchasesOpen, setIsPurchasesOpen] = useState(false)
 
   const note =
@@ -234,56 +297,61 @@ function CardPanel({
           ? `${monthName(focus)} já fechou. Novas compras entram em ${lower(invoiceMonth(card, today))}.`
           : `Fecha em ${closes.slice(8)}/${closes.slice(5, 7)}. Compras até lá entram em ${lower(focus)}.`
 
+  // depois de paga, o aviso só interessa se passou do limite ou se a fatura ainda recebe compras
+  const showsNote = note != null && (!isPaid || !isClosed || (free != null && free < 0))
+
   return (
     <section className="card card-panel">
       <CardFace card={card} data={data} month={focus} />
-      {note && <p className={`card-note ${free != null && free < 0 ? 'warn' : ''}`}>{note}</p>}
+      {showsNote && <p className={`card-note ${free != null && free < 0 ? 'warn' : ''}`}>{note}</p>}
 
-      <div className={`invoice-now ${focusInvoice.paid ? 'paid' : ''}`}>
-        <div className="invoice-now-head">
-          <span>
-            Fatura de {lower(focus)}
-            {card.due_day ? ` · vence ${dd(card.due_day)}/${focus.slice(5)}` : ''}
-          </span>
-          {closes && <span className="pill">{isClosed ? 'Fechada' : 'Aberta'}</span>}
+      {isPaid && (
+        <div className="invoice-paid">
+          <Icon name="check" size={18} />
+          <div>
+            <b>{monthName(focus)} paga</b>
+            {card.due_day != null && (
+              <small>
+                {withDay(focus, card.due_day) < today ? 'Venceu' : 'Vence'} em {dd(card.due_day)}/{focus.slice(5)}
+              </small>
+            )}
+          </div>
+          <InvoiceValue card={card} data={data} month={focus} label="Valor da fatura" onCommit={invoices.setAmount} />
         </div>
-        <label className="invoice-now-value">
-          <span className="sr-only">Valor da fatura de {lower(focus)} (R$)</span>
-          <span className="cur" aria-hidden="true">
-            R$
-          </span>
-          <Cell value={focusInvoice.amount ?? undefined} onCommit={(v) => invoices.setAmount(card.id, focus, v)} />
-        </label>
-      </div>
+      )}
+      <HighlightedInvoice card={card} data={data} month={highlighted} isNext={isPaid} onCommit={invoices.setAmount} />
 
       <div>
-        <h3 className="caps">Depois</h3>
+        {!isPaid && <h3 className="caps">Depois</h3>}
         <ul className="invoice-next">
           {after.map((m) => (
             <li key={m}>
               <span>{monthShort(m)}</span>
-              <label className="invoice-next-value">
-                <span className="sr-only">Fatura de {lower(m)} (R$)</span>
-                <span className="cur" aria-hidden="true">
-                  R$
-                </span>
-                <Cell value={invoice(data, card, m).amount ?? undefined} onCommit={(v) => invoices.setAmount(card.id, m, v)} />
-              </label>
+              <InvoiceValue card={card} data={data} month={m} label="Fatura" onCommit={invoices.setAmount} />
             </li>
           ))}
         </ul>
       </div>
 
       <div className="card-foot">
-        <button className="btn primary" disabled={focusInvoice.amount == null} onClick={() => invoices.togglePaid(card.id, focus)}>
-          {focusInvoice.paid ? 'Desmarcar paga' : 'Marcar paga'}
-        </button>
+        {!isPaid && (
+          <button className="btn primary" disabled={focusInvoice.amount == null} onClick={() => invoices.togglePaid(card.id, focus)}>
+            Marcar paga
+          </button>
+        )}
         <button className="btn" onClick={() => setIsPurchasesOpen(true)}>
           Ver movimentações
         </button>
-        <button className="linkish card-edit" onClick={onEdit}>
-          Editar cartão
-        </button>
+        <div className="card-links">
+          {isPaid && (
+            <button className="linkish card-edit" onClick={() => invoices.togglePaid(card.id, focus)}>
+              Desmarcar paga
+            </button>
+          )}
+          <button className="linkish card-edit" onClick={onEdit}>
+            Editar cartão
+          </button>
+        </div>
       </div>
       {isPurchasesOpen && <CardPurchasesModal card={card} data={data} month={focus} onClose={() => setIsPurchasesOpen(false)} />}
     </section>

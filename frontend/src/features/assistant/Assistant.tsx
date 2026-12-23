@@ -168,8 +168,10 @@ export function AssistantPage({
     resolveProposal,
   } = chat
 
+  // a conversa abre no fim; a tela de boas-vindas, no começo
+  const hasMessages = messages.length > 0
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight })
+    if (messages.length > 0) log.current?.scrollTo({ top: log.current.scrollHeight })
   }, [messages])
 
   // a pergunta pronta vale só para esta abertura: ao voltar depois, o campo começa vazio
@@ -187,7 +189,7 @@ export function AssistantPage({
       root.classList.toggle('assistant-keyboard', viewport.height < window.innerHeight - 120)
       root.style.setProperty('--app-height', `${viewport.height}px`)
       root.style.setProperty('--app-top', `${viewport.offsetTop}px`)
-      log.current?.scrollTo({ top: log.current.scrollHeight })
+      if (hasMessages) log.current?.scrollTo({ top: log.current.scrollHeight })
     }
     sync()
     viewport.addEventListener('resize', sync)
@@ -199,7 +201,7 @@ export function AssistantPage({
       root.style.removeProperty('--app-height')
       root.style.removeProperty('--app-top')
     }
-  }, [])
+  }, [hasMessages])
 
   /** O ditado escreve depois do que já estava no campo quando o microfone ligou. */
   const dictationBase = useRef('')

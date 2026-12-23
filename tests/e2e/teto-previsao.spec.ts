@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pickCouple } from './apoio'
 import type { Balance, Budget, Card, Data, HouseAmount, HouseBill, Transaction } from '../../frontend/src/domain/types'
 
 const DEMO_KEY = 'gastos-casal-demo-v1'
@@ -20,14 +21,6 @@ async function openOverview(page: Page) {
   await openDrawer(page)
   await page.getByRole('button', { name: 'Visão geral', exact: true }).click()
   await expect(page.locator('.ov-summary')).toBeVisible()
-}
-
-/** No computador o filtro fica na barra de cima; no celular, na gaveta do menu. */
-async function pickCouple(page: Page) {
-  const top = page.getByRole('group', { name: 'De quem' }).getByRole('button', { name: 'Casal' })
-  if (await top.isVisible()) return top.click()
-  await openDrawer(page)
-  await page.locator('.sidebar-profile').getByRole('button', { name: 'Casal' }).click()
 }
 
 const tx = (fields: Partial<Transaction> & Pick<Transaction, 'date' | 'amount' | 'category'>): Transaction => ({
@@ -163,7 +156,12 @@ test('criar, editar e remover teto continua valendo depois de recarregar', async
   await openOverview(page)
   await expect(lazer).toContainText('de R$ 250,50')
 
+  page.once('dialog', (dialog) => dialog.dismiss())
   await box.getByRole('button', { name: 'Remover teto de Lazer' }).click()
+  await expect(lazer).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept())
+  await box.getByRole('button', { name: 'Remover teto de Lazer' }).click()
+  await expect(lazer).toHaveCount(0)
   await page.reload()
   await openOverview(page)
   await expect(box.locator('.budget-row', { hasText: 'Mercado' })).toBeVisible()

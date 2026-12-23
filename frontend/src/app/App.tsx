@@ -8,7 +8,10 @@ import {
   allCategories,
   cardCharges,
   currentMonth,
+  isPending,
+  latestBalance,
   maskDescriptions,
+  movementsSince,
   SETTLE_PREFIX,
   todayDate,
   withCardCharges,
@@ -18,7 +21,7 @@ import {
   type Series,
   type VoucherKind,
 } from '../domain/lib'
-import { planBankImport } from '../domain/bankImport'
+import { findHouseRepeats, planBankImport } from '../domain/bankImport'
 import type {
   Balance,
   BankAccount,
@@ -38,6 +41,8 @@ import Icon, { type IconName } from '../shared/icons'
 import { CardModal, CardsPage } from '../features/cards/Cards'
 import { HouseBillModal, HousePage, type BillDraft } from '../features/house/House'
 import MonthPicker from '../shared/MonthPicker'
+import PersonMenu from '../shared/PersonMenu'
+import { PHONE_QUERY, useMediaQuery } from '../shared/useMediaQuery'
 import { MovementsPage, TransactionModal, type TransactionDraft } from '../features/movements/Movements'
 import { AssistantPage } from '../features/assistant/Assistant'
 import { buildAssistantContext } from '../domain/assistantContext'
@@ -55,7 +60,8 @@ import Entries from '../features/movements/Entries'
 import Goals from '../features/goals/Goals'
 import { GOAL_NAME_MAX_CHARS, nextGoalSort, sameGoalName } from '../features/goals/Goals'
 import { pathOfView, viewFromPath, type View } from './routes'
-import { markBankSynced, useAutoBankSync } from './useAutoBankSync'
+import TabBar from './TabBar'
+import { lastBankSync, markBankSynced, useAutoBankSync } from './useAutoBankSync'
 
 const NAV_ITEMS: { view: View; icon: IconName; label: string }[] = [
   { view: 'home', icon: 'compass', label: 'Início' },
@@ -141,6 +147,7 @@ export default function App() {
   } | null>(null)
   const [theme, setTheme] = useState(initialTheme)
   const [menuOpen, setMenuOpen] = useState(false)
+  const isPhone = useMediaQuery(PHONE_QUERY)
   // modo demonstração: esconder as descrições dos pagamentos (para mostrar o app a outras pessoas)
   const [hideDesc, setHideDesc] = useState(() => {
     try {
@@ -224,6 +231,7 @@ export default function App() {
     latestData.current = data
   }, [data])
   const runningSync = useRef<Promise<string> | null>(null)
+  const [bankSyncedAt, setBankSyncedAt] = useState(lastBankSync)
 
   const reload = useCallback(async function loadFresh(): Promise<void> {
     if (pendingWrites.current > 0) {
@@ -611,6 +619,50 @@ export default function App() {
     setTxModal(null)
   }
 
+  /** As duas são compras de verdade: tira a suspeita. O vazio guarda que a conta da casa já foi conferida. */
+  function keepRepeated(id: string) {
+    const kept = data?.transactions.find((t) => t.id === id)
+    if (kept) saveTransaction([{ ...kept, duplicate_hint: kept.duplicate_hint ? null : '' }])
+  }
+
+  /** A movimentação é o pagamento da conta da casa: a conta fica paga e a movimentação sai, sem mudar no saldo em conta. */
+  function mergeIntoHouseBill(id: string, billId: string) {
+    const payment = data?.transactions.find((t) => t.id === id)
+    if (!data || !payment) return
+    const month = payment.date.slice(0, 7)
+    const transactions = data.transactions.filter((t) => t !== payment)
+    const ops: Op[] = [{ type: 'deleteTransactions', ids: [id] }]
+
+    // a prevista que ainda não aconteceu só sai da lista: a conta continua a pagar
+    const unpaid = isPending(payment) ? undefined : data.houseAmounts.find((h) => h.bill_id === billId && h.month === month && !h.paid)
+    const paid = unpaid && { ...unpaid, paid: true }
+    if (paid) ops.push({ type: 'upsertHouseAmounts', amounts: [paid] })
+
+    // o dinheiro saiu da conta: o que a movimentação descontava passa para o saldo informado, na mesma data
+    const latest = latestBalance(data, payment.person)
+    const moved = movementsSince(data, payment.person, latest) - movementsSince({ ...data, transactions }, payment.person, latest)
+    const balances: Balance[] =
+      latest && moved !== 0
+        ? [
+            {
+              ...latest,
+              id: crypto.randomUUID(),
+              amount: Math.round((latest.amount + moved) * 100) / 100,
+              created_at: new Date(Date.parse(latest.created_at) + 1000).toISOString(),
+            },
+          ]
+        : []
+    ops.push(...balances.map((balance) => ({ type: 'addBalance' as const, balance })))
+
+    apply(ops, {
+      ...data,
+      transactions,
+      houseAmounts: paid ? data.houseAmounts.map((h) => (h === unpaid ? paid : h)) : data.houseAmounts,
+      balances: [...data.balances, ...balances],
+      ignoredBankTransactions: payment.external_id ? [...data.ignoredBankTransactions, payment.external_id] : data.ignoredBankTransactions,
+    })
+  }
+
   /** Reajuste: grava os novos valores mantendo se cada mês estava pago. */
   function applyAdjustment(rows: AdjustRow[]) {
     if (!data) return
@@ -660,7 +712,7 @@ export default function App() {
   function syncBank(): Promise<string> {
     runningSync.current ??= importFromBank()
       .then((summary) => {
-        markBankSynced()
+        setBankSyncedAt(markBankSynced())
         return summary
       })
       .finally(() => {
@@ -840,7 +892,7 @@ export default function App() {
   const shown = isDemo && hideDesc ? maskDescriptions(charged) : charged
   const realBill = (bill: HouseBill | null) => (bill && data.houseBills.find((b) => b.id === bill.id)) ?? bill
 
-  // o botão Adicionar da barra de cima: em Interesses, um interesse; em Metas, uma meta; nas demais, uma movimentação
+  // o botão Adicionar (na barra de cima; no celular, na de abas): em Interesses, um interesse; em Metas, uma meta; nas demais, uma movimentação
   const addAction =
     view === 'interests'
       ? { label: 'Adicionar interesse', run: () => setAddRequest((n) => n + 1) }
@@ -872,16 +924,6 @@ export default function App() {
   return (
     <div className={`shell ${isMenuCollapsed ? 'menu-collapsed' : ''}`}>
       <header className="mobilebar">
-        <button
-          id="menu-open"
-          className="icon-btn ghost"
-          aria-label="Abrir menu"
-          aria-expanded={menuOpen}
-          aria-controls="menu"
-          onClick={() => setMenuOpen(true)}
-        >
-          <Icon name="menu" size={20} />
-        </button>
         <strong className="mobilebar-title">
           <button className="logo-link" aria-label="OurCosts, ir para o início" onClick={() => setView('home')}>
             <LogoMark size={28} />
@@ -892,7 +934,7 @@ export default function App() {
       </header>
       {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
 
-      <aside id="menu" className={`sidebar ${menuOpen ? 'open' : ''}`} aria-label="Menu">
+      <aside id="menu" className={`sidebar ${menuOpen ? 'open' : ''}`} aria-label="Menu" aria-hidden={isPhone && !menuOpen}>
         <div className="sidebar-top">
           <button className="lockup sidebar-logo logo-link" aria-label="OurCosts, ir para o início" onClick={pick(() => setView('home'))}>
             <LogoMark size={32} />
@@ -938,31 +980,6 @@ export default function App() {
             </button>
           ))}
         </nav>
-
-        {!isSolo && (
-          <nav className="sidebar-profile">
-            <span className="nav-label">De quem</span>
-            {data.people.map((p) => (
-              <button
-                key={p.id}
-                className={activeFilter === p.id ? 'active' : ''}
-                aria-label={p.name}
-                title={p.name}
-                onClick={pick(() => setFilter(p.id))}
-              >
-                <span className={`dot ${p.id}`} /> <span className="nav-text">{p.name}</span>
-              </button>
-            ))}
-            <button
-              className={activeFilter === 'all' ? 'active' : ''}
-              aria-label="Casal"
-              title="Casal"
-              onClick={pick(() => setFilter('all'))}
-            >
-              <span className="dot both" /> <span className="nav-text">Casal</span>
-            </button>
-          </nav>
-        )}
 
         <div className="sidebar-foot">
           <div className="theme-row">
@@ -1048,9 +1065,12 @@ export default function App() {
             )}
             {themeToggle}
           </div>
-          <button className="btn primary" aria-label={addAction.label} onClick={addAction.run}>
-            <Icon name="plus" /> <span className="hide-sm">Adicionar</span>
-          </button>
+          {!isSolo && <PersonMenu people={data.people} filter={activeFilter} onChange={setFilter} />}
+          {!isPhone && (
+            <button className="btn primary" aria-label={addAction.label} onClick={addAction.run}>
+              <Icon name="plus" /> Adicionar
+            </button>
+          )}
         </header>
 
         {isDemo && (
@@ -1114,10 +1134,12 @@ export default function App() {
               data={shown}
               month={month}
               filter={activeFilter}
-              onNew={() => setTxModal({ transaction: null })}
               onEdit={(t) => setTxModal({ transaction: data.transactions.find((x) => x.id === t.id) ?? t })}
               onOpen={setView}
+              houseRepeats={findHouseRepeats(data, month)}
+              repeated={{ remove: (id) => deleteTransactions([id]), keep: keepRepeated, mergeIntoHouse: mergeIntoHouseBill }}
               onSyncBank={apiAvailable ? syncBank : undefined}
+              bankSyncedAt={bankSyncedAt}
             />
           ) : view === 'house' ? (
             <HousePage
@@ -1143,6 +1165,20 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {isPhone && (
+        <TabBar
+          view={view}
+          addLabel={addAction.label}
+          isMenuOpen={menuOpen}
+          onOpen={(next) => {
+            setView(next)
+            window.scrollTo(0, 0)
+          }}
+          onAdd={addAction.run}
+          onMore={() => setMenuOpen(true)}
+        />
+      )}
 
       {txModal && (
         <TransactionModal

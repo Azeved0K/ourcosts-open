@@ -83,12 +83,14 @@ export function monthBills(data, person, month) {
     if (!bill) continue
     const share = person == null ? 1 : person === 'p1' ? bill.share : 1 - bill.share
     if (share <= 0) continue
+    // p2 fica com o resto do arredondamento, para as partes somarem o total (mesma regra do app)
+    const first = round(h.amount * bill.share)
     out.push({
       kind: 'expense',
       ref: { bill_id: bill.id },
       name: `${bill.name} (casa)`,
       due: bill.due_day,
-      amount: round(h.amount * share),
+      amount: person == null ? h.amount : person === 'p1' ? first : round(h.amount - first),
       paid: h.paid,
     })
   }

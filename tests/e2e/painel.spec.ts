@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openBills, openInterestForm, openMoreOptions, openUpcoming, pickCouple } from './apoio'
 
 // Relógio fixo: o modo demonstração traz dados de exemplo de nov/2026 a abr/2027.
 test.beforeEach(async ({ page }) => {
@@ -20,8 +21,7 @@ async function menu(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).click()
 }
 
-test('visão geral: ordem dos cards lado a lado', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'no celular os cards ficam um embaixo do outro')
+test('visão geral: duas colunas sem buracos no computador e duas abas no celular', async ({ page, isMobile }) => {
   // os cards entram com animação de subida: mede só depois que ela termina
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
   const box = async (selector: string) => {
@@ -29,24 +29,35 @@ test('visão geral: ordem dos cards lado a lado', async ({ page, isMobile }) => 
     if (!found) throw new Error(`sem caixa para ${selector}`)
     return found
   }
-  const card = (title: string) => `.ov-row > .card:has(h2:text-is("${title}"))`
-  /** `left` e `right` na mesma linha, nessa ordem. */
-  const sideBySide = async (left: string, right: string) => {
-    const a = await box(left)
-    const b = await box(right)
-    expect(Math.round(a.y)).toBe(Math.round(b.y))
-    expect(a.x).toBeLessThan(b.x)
-  }
+  const columns = page.locator('.ov-column')
+  const titles = async (index: number) =>
+    (await columns.nth(index).locator('> .card').locator('h2').allInnerTexts()).map((t) => t.split(/\n| · /)[0].trim())
+  const left = ['Despesas do mês', 'Contas a pagar', 'Assinaturas repetidas', 'Divisão da casa', 'Cartões']
+  const right = ['Tetos do mês', 'Previsão do fim do mês', 'Parcelamentos', 'Maiores gastos', 'Sobra dos próximos meses']
 
-  // despesas e tetos logo depois do resumo; o card de saldo saiu
-  const rows = page.locator('.ov > .ov-row')
-  await expect(rows.first()).toContainText('Despesas do mês')
   await expect(page.locator('.ov-balance')).toHaveCount(0)
-  await sideBySide(card('Despesas do mês'), '.budget-box')
-  await sideBySide('.card.bills', '.forecast-box')
-  await sideBySide('.subs', '.ov-installments')
-  await sideBySide('.ov-house', card('Maiores gastos'))
-  await sideBySide(card('Cartões'), card('Sobra dos próximos meses'))
+  await expect(columns).toHaveCount(isMobile ? 1 : 2)
+  if (isMobile) {
+    expect(await titles(0)).toEqual([
+      'Contas a pagar',
+      'Previsão do fim do mês',
+      'Despesas do mês',
+      'Tetos do mês',
+      'Maiores gastos',
+      'Divisão da casa',
+      'Fechamento de outubro',
+    ])
+    await openUpcoming(page)
+    expect(await titles(0)).toEqual(['Sobra dos próximos meses', 'Parcelamentos', 'Assinaturas repetidas', 'Cartões'])
+    return
+  }
+  expect(await titles(0)).toEqual(left)
+  expect(await titles(1)).toEqual(right)
+  // cada card começa logo abaixo do anterior, sem esperar o vizinho da outra coluna
+  for (const column of await columns.all()) {
+    const boxes = await column.locator('> .card').evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().toJSON() as DOMRect))
+    boxes.slice(1).forEach((card, i) => expect(Math.round(card.top - boxes[i].bottom)).toBe(20))
+  }
 
   // o botão do fechamento fica no canto direito do cabeçalho, na linha do título
   const review = await box('.review')
@@ -59,6 +70,7 @@ test('visão geral: ordem dos cards lado a lado', async ({ page, isMobile }) => 
 
 test('contas a pagar navega pelos dias com as setas', async ({ page }) => {
   const bills = page.locator('.bills')
+  await openBills(page)
   await expect(bills.locator('h2')).toContainText('Dia 13')
   await expect(bills.locator('.bills-when')).toHaveText('Vence amanhã')
   await expect(bills.getByLabel('Vencimento anterior')).toBeDisabled()
@@ -84,17 +96,21 @@ test('precisa de atenção mostra a conta vencida e ela some ao marcar paga', as
   await expect(late).toHaveCount(0)
 })
 
-test('resumo do mês mostra o resultado, a sobra na conta e a renda dividida', async ({ page }) => {
+test('resumo do mês mostra o resultado, a sobra na conta e a renda dividida', async ({ page, isMobile }) => {
   const summary = page.locator('.ov-summary')
   await expect(summary.locator('h2')).toHaveText('Resumo de novembro')
   await expect(summary).toContainText('Resultado do mês')
   await expect(summary.locator('.big').first()).toContainText('180,90')
+  await expect(summary.locator('.ov-mini', { hasText: 'Saldo da conta' })).toContainText('R$ 545,50')
+  if (isMobile) {
+    await expect(summary).toContainText('VR não registrado · Flexível não registrado')
+    return
+  }
   await expect(summary).toContainText('Sobra 4% da renda')
   const legend = summary.locator('.ov-legend')
   await expect(legend).toContainText('R$ 4.900,00')
   await expect(legend).not.toContainText('Sobra na conta')
   await expect(legend).not.toContainText('Sobra no VR')
-  await expect(summary.locator('.ov-mini', { hasText: 'Saldo da conta' })).toContainText('R$ 545,50')
   await expect(summary.locator('.ov-mini', { hasText: 'Saldo do VR' })).toContainText('Não registrado')
 })
 
@@ -127,7 +143,8 @@ test('divisão da casa mostra a parte das contas fixas e o peso na renda', async
 
 test('movimentações mostram de quem é o gasto', async ({ page }) => {
   await menu(page, 'Movimentações')
-  await expect(page.getByText('Gasto em novembro · Bruno')).toBeVisible()
+  await expect(page.getByText('Gasto em novembro')).toBeVisible()
+  await expect(page.locator('.movements-summary .ov-head')).toContainText('Bruno')
 })
 
 test('lançamentos é só leitura e mostra as contas previstas das movimentações', async ({ page }) => {
@@ -163,11 +180,12 @@ test('conta fixa lançada em movimentações repete, aparece em lançamentos e �
   const split = page.locator('.house-split')
   await expect(split).toContainText('R$ 2.809,00')
 
-  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  await page.getByRole('button', { name: 'Adicionar movimentação' }).click()
   await page.getByLabel('Descrição').fill('Academia')
   await page.getByLabel('Valor (R$)').fill('99,90')
   await page.getByLabel('Data').fill('2026-11-20')
   await page.getByLabel('Categoria', { exact: true }).selectOption('Lazer')
+  await openMoreOptions(page)
   await page.getByLabel('Já foi pago').uncheck()
   await page.getByLabel('Gasto fixo (faculdade, financiamento...)').check()
   await page.getByLabel('Repetir').selectOption({ label: 'Todo mês, por 3 meses' })
@@ -187,6 +205,7 @@ test('conta fixa lançada em movimentações repete, aparece em lançamentos e �
   // em Contas a pagar: dia 13, 15 e então 20
   await menu(page, 'Visão geral')
   const bills = page.locator('.bills')
+  await openBills(page)
   await bills.getByLabel('Próximo vencimento').click()
   await bills.getByLabel('Próximo vencimento').click()
   await expect(bills.locator('h2')).toContainText('Dia 20')
@@ -215,7 +234,7 @@ test('movimentações registram gasto e descontam do saldo em conta', async ({ p
   await expect(split).toContainText('R$ 2.809,00') // saiu da conta (débito, Pix, dinheiro; inclui as contas pagas do mês)
   await expect(split).toContainText('R$ 58,70') // no crédito
 
-  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  await page.getByRole('button', { name: 'Adicionar movimentação' }).click()
   await page.getByLabel('Descrição').fill('Posto Shell')
   await page.getByLabel('Valor (R$)').fill('120,00')
   await page.getByLabel('Forma de pagamento').selectOption('pix')
@@ -301,7 +320,7 @@ test('caderninho lança o total pago como movimentação e limpa os itens pegos'
 
 test('movimentações aparecem em lançamentos por categoria, sem as do crédito', async ({ page }) => {
   await menu(page, 'Movimentações')
-  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  await page.getByRole('button', { name: 'Adicionar movimentação' }).click()
   await page.getByLabel('Descrição').fill('Corte de cabelo')
   await page.getByLabel('Valor (R$)').fill('35,00')
   await page.getByLabel('Forma de pagamento').selectOption('pix')
@@ -337,7 +356,7 @@ test('movimentações aparecem em lançamentos por categoria, sem as do crédito
 test('lançamentos agrupam as contas da casa numa linha que abre', async ({ page }) => {
   await page.getByRole('button', { name: 'Próximo mês' }).click()
   await menu(page, 'Lançamentos')
-  const casa = page.getByRole('button', { name: /^Casa \d+ conta/ })
+  const casa = page.getByRole('button', { name: /^Contas da casa \d+ conta/ })
   await expect(page.getByRole('row').filter({ has: casa })).toContainText('405,00') // parte de Bruno em dez/2026
   await expect(page.getByRole('row', { name: /^Aluguel/ })).toHaveCount(0)
   await casa.click()
@@ -448,6 +467,7 @@ data: [DONE]
 
 test('interesses: o link preenche o nome e a loja e um link perigoso é recusado', async ({ page }) => {
   await menu(page, 'Interesses')
+  await openInterestForm(page)
   await page.getByLabel('Link do produto').fill('javascript:alert(1)')
   await page.getByLabel('Nome').fill('Fritadeira airfryer')
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
@@ -462,8 +482,8 @@ test('interesses: o link preenche o nome e a loja e um link perigoso é recusado
 
   const item = page.locator('.interest-card', { hasText: 'Fritadeira airfryer 4l preta' })
   await expect(item).toContainText('R$ 349,90')
-  await expect(item.locator('.interest-store')).toHaveText('Mercado Livre')
-  const link = item.getByRole('link', { name: /^Ver / })
+  await expect(item).toContainText('Mercado Livre')
+  const link = item.getByRole('link').first()
   await expect(link).toHaveAttribute('href', /mercadolivre\.com\.br/)
   await expect(link).toHaveAttribute('rel', /noopener/)
 })
@@ -513,14 +533,13 @@ test('interesses: dividir no cartão lança a compra e a devolução da metade p
   await dialog.getByRole('button', { name: /Lançar/ }).click()
 
   await expect(page.locator('.interest-card.bought', { hasText: 'Aspirador de pó robô' })).toContainText('R$ 899,90')
-  await openDrawer(page)
-  await page.getByRole('button', { name: 'Casal', exact: true }).locator('visible=true').first().click()
+  await pickCouple(page)
   await menu(page, 'Movimentações')
   await expect(page.locator('.movement-row', { hasText: 'Devolução: Aspirador de pó robô' })).toContainText('449,95')
   await expect(page.locator('.movement-row', { hasText: 'Devolução de Ana: Aspirador de pó robô' })).toContainText('+ R$ 449,95')
 })
 
-test('o Adicionar da barra de cima começa um interesse novo na aba Interesses', async ({ page }) => {
+test('o Adicionar da barra começa um interesse novo na aba Interesses', async ({ page }) => {
   await menu(page, 'Interesses')
   const item = page.locator('.interest-card', { hasText: 'Aspirador de pó robô' })
   await item.getByRole('button', { name: /Mais ações/ }).click()
@@ -948,7 +967,8 @@ test('sincronizar banco: conta nova pede dono, importa sem repetir e marca a sus
   await search.fill('posto')
   await expect(list.getByRole('button', { name: /POSTO IPIRANGA/ })).toContainText('Cartão Itaú')
   await search.fill('compra mercado')
-  await expect(list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ })).toContainText('Parece repetida: Mercado Bom Preço em 03/11')
+  const notice = page.getByRole('group', { name: 'Resolver repetida: COMPRA MERCADO BOM PRECO' })
+  await expect(notice).toContainText('Parece repetida. Mercado Bom Preço em 03/11.')
 
   // a segunda sincronização não repete o que já veio
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
@@ -960,7 +980,8 @@ test('sincronizar banco: conta nova pede dono, importa sem repetir e marca a sus
   await search.fill('compra mercado')
   await list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ }).click()
   await page.getByRole('button', { name: 'Não é repetida' }).click()
-  await expect(list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ })).not.toContainText('Parece repetida')
+  await expect(list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ })).toBeVisible()
+  await expect(notice).toHaveCount(0)
 
   // a importada que foi excluída não volta na próxima sincronização
   await list.getByRole('button', { name: /COMPRA MERCADO BOM PRECO/ }).click()
@@ -1092,7 +1113,7 @@ test('sincronizar banco: avisa quando um id de item não existe na aplicação d
   await expect(page.getByRole('status')).toContainText('2 banco(s) não encontrado(s) na Pluggy: confira os PLUGGY_ITEM_IDS')
 })
 
-test('movimentações: 10 por página, sem os cards de categoria e maiores gastos', async ({ page }) => {
+test('movimentações: 10 por página, sem os cards de categoria e maiores gastos', async ({ page, isMobile }) => {
   const categories = ['Mercado', 'Lazer', 'Casa', 'Compras', 'Saúde', 'Pets', 'Educação', 'Alimentação']
   const feed = {
     accounts: [{ id: 'conta-corrente', name: 'Conta Teste final 1111', kind: 'BANK', subtype: 'CHECKING_ACCOUNT', balance: 900 }],
@@ -1120,14 +1141,23 @@ test('movimentações: 10 por página, sem os cards de categoria e maiores gasto
 
   const rows = page.locator('.movement-row')
   await expect(rows).toHaveCount(10)
-  await expect(page.getByText(/Página 1 de \d+/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Anterior', exact: true })).toBeDisabled()
+  if (isMobile) {
+    // no celular as próximas entram embaixo das que já estão na tela
+    const first = await rows.first().innerText()
+    await expect(page.getByText(/Mostrando 10 de \d+/)).toBeVisible()
+    await page.getByRole('button', { name: 'Mostrar mais' }).click()
+    await expect(rows).toHaveCount(20)
+    expect(await rows.first().innerText()).toBe(first)
+  } else {
+    await expect(page.getByText(/Página 1 de \d+/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Anterior', exact: true })).toBeDisabled()
 
-  await page.getByRole('button', { name: 'Próxima' }).click()
-  await expect(page.getByText(/Página 2 de \d+/)).toBeVisible()
-  expect(await rows.count()).toBeLessThanOrEqual(10)
-  await page.getByRole('button', { name: 'Anterior', exact: true }).click()
-  await expect(page.getByText(/Página 1 de \d+/)).toBeVisible()
+    await page.getByRole('button', { name: 'Próxima' }).click()
+    await expect(page.getByText(/Página 2 de \d+/)).toBeVisible()
+    expect(await rows.count()).toBeLessThanOrEqual(10)
+    await page.getByRole('button', { name: 'Anterior', exact: true }).click()
+    await expect(page.getByText(/Página 1 de \d+/)).toBeVisible()
+  }
 
   await expect(page.getByRole('heading', { name: 'Por categoria' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Maiores gastos' })).toHaveCount(0)
@@ -1135,7 +1165,7 @@ test('movimentações: 10 por página, sem os cards de categoria e maiores gasto
 
 test('aba Casa lista as compras da categoria Casa, soma no total e abre a movimentação', async ({ page }) => {
   await menu(page, 'Movimentações')
-  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  await page.getByRole('button', { name: 'Adicionar movimentação' }).click()
   await page.getByLabel('Descrição').fill('Cortina da sala')
   await page.getByLabel('Valor (R$)').fill('120,00')
   await page.getByLabel('Forma de pagamento').selectOption('pix')
@@ -1172,7 +1202,7 @@ test('assistente vazio cumprimenta e a sugestão de conta vencida marca como pag
   await expect(late).toHaveCount(0)
 })
 
-test('cartões resumem as faturas e destacam a fatura do mês, mesmo paga', async ({ page }) => {
+test('cartões resumem as faturas e, com a do mês paga, destacam a próxima', async ({ page }) => {
   await menu(page, 'Cartões')
   const summary = page.getByLabel('Resumo dos cartões')
   await expect(summary).toContainText('Faturas de novembro')
@@ -1181,14 +1211,19 @@ test('cartões resumem as faturas e destacam a fatura do mês, mesmo paga', asyn
   await expect(summary).toContainText('A pagar em dezembro')
 
   const itaú = page.locator('.card-panel', { hasText: 'Itaú' })
-  await expect(itaú.locator('.invoice-now')).toContainText('Fatura de novembro')
+  await expect(itaú.locator('.invoice-paid')).toContainText('Novembro paga')
+  await expect(itaú.locator('.invoice-now')).toContainText('Próxima: dezembro')
   await expect(itaú.getByLabel('Valor da fatura de novembro (R$)')).toHaveValue('1.050,30')
   await expect(itaú.getByRole('button', { name: 'Desmarcar paga' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Próximo mês' }).click()
   await expect(itaú.locator('.invoice-now')).toContainText('Fatura de dezembro')
+  await expect(itaú.locator('.invoice-paid')).toHaveCount(0)
   await itaú.getByRole('button', { name: 'Marcar paga' }).click()
-  await expect(itaú.getByRole('button', { name: 'Desmarcar paga' })).toBeVisible()
+  await expect(itaú.locator('.invoice-paid')).toContainText('Dezembro paga')
+  await expect(itaú.locator('.invoice-now')).toContainText('Próxima: janeiro')
+  await itaú.getByRole('button', { name: 'Desmarcar paga' }).click()
+  await expect(itaú.locator('.invoice-now')).toContainText('Fatura de dezembro')
 })
 
 test('cartões: ver movimentações abre um modal com as compras da fatura, sem sair da aba', async ({ page }) => {
@@ -1207,7 +1242,7 @@ test('cartões: ver movimentações abre um modal com as compras da fatura, sem 
   await expect(page.getByLabel('Resumo dos cartões')).toBeVisible()
 })
 
-test('cartões: num mês que já passou o destaque é a fatura daquele mês, mesmo paga', async ({ page }) => {
+test('cartões: num mês que já passou a fatura paga continua na tela e editável', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-12T22:00:00'))
   await page.reload()
   await menu(page, 'Cartões')
@@ -1215,13 +1250,15 @@ test('cartões: num mês que já passou o destaque é a fatura daquele mês, mes
   await expect(itaú.locator('.invoice-now')).toContainText('Fatura de dezembro')
 
   await page.getByRole('button', { name: 'Mês anterior' }).click()
-  await expect(itaú.locator('.invoice-now')).toContainText('Fatura de novembro')
+  await expect(itaú.locator('.invoice-paid')).toContainText('Novembro paga')
+  await expect(itaú.locator('.invoice-now')).toContainText('Próxima: dezembro')
   await expect(itaú.getByLabel('Valor da fatura de novembro (R$)')).toHaveValue('1.050,30')
   await expect(itaú.getByRole('button', { name: 'Desmarcar paga' })).toBeVisible()
 })
 
 test('na visão geral as setas trocam o cartão e as próximas faturas acompanham', async ({ page }) => {
   const cards = page.locator('.ov-col', { hasText: 'Gerenciar' })
+  await openUpcoming(page)
   await expect(cards.getByRole('button', { name: 'Cartão anterior' })).toBeDisabled()
   await expect(cards.locator('h3')).toHaveText('Próximas faturas · Itaú')
 
@@ -1241,8 +1278,7 @@ test('interesses: no dividir cada um pode dar um valor e o outro completa o tota
   await dialog.getByRole('radio', { name: /Cada um no Pix/ }).click()
   await dialog.getByRole('button', { name: /Lançar/ }).click()
 
-  await openDrawer(page)
-  await page.getByRole('button', { name: 'Casal', exact: true }).locator('visible=true').first().click()
+  await pickCouple(page)
   await menu(page, 'Movimentações')
   const rows = page.locator('.movement-row', { hasText: 'Aspirador de pó robô' })
   await expect(rows).toHaveCount(2)
@@ -1257,10 +1293,11 @@ test('visão geral: despesas do mês mostram as faturas e a faixa de atenção s
   await expect(page.locator('.ov-attention')).toHaveCount(0)
 })
 
-test('divisão da casa soma contas fixas e compras da categoria Casa e o acerto deixa em 50/50', async ({ page }) => {
+test('divisão da casa soma contas fixas e compras da categoria Casa e o acerto deixa em 50/50', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Próximo mês' }).click()
   const house = page.locator('.ov-house')
-  await expect(house).toContainText('Contas fixas')
+  // no celular o detalhe fica na aba Casa
+  if (!isMobile) await expect(house).toContainText('Contas fixas')
   const settle = house.getByRole('button', { name: 'Marcar acertado' })
   if (await settle.isVisible()) {
     await settle.click()
@@ -1278,6 +1315,7 @@ test('parcelamentos mostram quanto sai por mês e quando acabam', async ({ page 
 
   await menu(page, 'Visão geral')
   const plans = page.locator('.ov-installments')
+  await openUpcoming(page)
   await expect(plans).toContainText('Aspirador de pó robô')
   await expect(plans).toContainText('1/3')
   await expect(plans).toContainText('Ainda faltam R$ 599,92')
@@ -1290,7 +1328,7 @@ test('divisão da casa ignora entradas da categoria Casa que não são acerto (e
   const before = await house.locator('.big').innerText()
 
   await menu(page, 'Movimentações')
-  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  await page.getByRole('button', { name: 'Adicionar movimentação' }).click()
   await page.getByRole('button', { name: 'Entrada' }).click()
   await page.getByLabel('Descrição').fill('Aluguel - Dezembro')
   await page.getByLabel('Valor (R$)').fill('750,00')
@@ -1302,8 +1340,9 @@ test('divisão da casa ignora entradas da categoria Casa que não são acerto (e
   await expect(house.locator('.big')).toHaveText(before)
 })
 
-test('atualizar saldos: o modal do resumo grava só o que foi preenchido e exige pelo menos um valor', async ({ page }) => {
-  const mini = (label: string) => page.locator('.ov-summary .ov-mini', { hasText: label })
+test('atualizar saldos: o modal do resumo grava só o que foi preenchido e exige pelo menos um valor', async ({ page, isMobile }) => {
+  const summary = page.locator('.ov-summary')
+  const mini = (label: string) => summary.locator('.ov-mini', { hasText: label })
   const open = () => page.locator('.ov-summary').getByRole('button', { name: 'Atualizar saldos' }).click()
   const dialog = page.getByRole('dialog', { name: 'Atualizar saldos' })
 
@@ -1320,8 +1359,12 @@ test('atualizar saldos: o modal do resumo grava só o que foi preenchido e exige
   await dialog.getByLabel('Saldo Flexível').fill('40')
   await dialog.getByRole('button', { name: 'Atualizar' }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(mini('Saldo do VR')).toContainText('R$ 12,26')
-  await expect(mini('Saldo Flexível')).toContainText('R$ 40,00')
+  if (isMobile) {
+    await expect(summary).toContainText('VR R$ 12,26 · Flexível R$ 40,00')
+  } else {
+    await expect(mini('Saldo do VR')).toContainText('R$ 12,26')
+    await expect(mini('Saldo Flexível')).toContainText('R$ 40,00')
+  }
   // a conta não foi preenchida: continua com o saldo que já tinha
   await expect(mini('Saldo da conta')).toContainText('R$ 545,50')
 
@@ -1355,7 +1398,7 @@ test('assistente propõe atualizar o saldo do VR e só grava depois de confirmar
   await expect(card).toContainText('Saldo atualizado.')
 
   await menu(page, 'Visão geral')
-  await expect(page.locator('.ov-summary .ov-mini', { hasText: 'Saldo do VR' })).toContainText('R$ 12,26')
+  await expect(page.locator('.ov-summary')).toContainText(/VR\s*R\$ 12,26/)
 })
 
 test('visão geral: maiores gastos mostram os 4 maiores e o item abre movimentações', async ({ page }) => {
@@ -1365,5 +1408,6 @@ test('visão geral: maiores gastos mostram os 4 maiores e o item abre movimenta�
   await expect(top.locator('.top-spends-foot')).toContainText('Esses 4 somam 55% do gasto do mês')
 
   await top.locator('.top-spend').first().click()
-  await expect(page.getByText('Gasto em novembro · Bruno')).toBeVisible()
+  await expect(page.getByText('Gasto em novembro')).toBeVisible()
+  await expect(page.locator('.movements-summary .ov-head')).toContainText('Bruno')
 })
