@@ -873,14 +873,14 @@ test('sincronizar banco: cartão ligado depois da conta corrente busca desde o m
   await menu(page, 'Movimentações')
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
   await menu(page, 'Ajustes')
-  await page.getByLabel('Dono de Conta Itaú final 1234').selectOption({ label: 'Bruno' })
+  await page.getByRole('group', { name: 'Dono de Conta Itaú final 1234' }).getByRole('button', { name: 'Bruno' }).click()
   await menu(page, 'Movimentações')
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
   await expect(page.getByRole('status')).toContainText('1 movimentação nova')
 
   // o cartão ligado agora busca desde 1/10; a conta corrente segue na janela curta
   await menu(page, 'Ajustes')
-  await page.getByLabel('Dono de Itaú Black final 9876').selectOption({ label: 'Bruno' })
+  await page.getByRole('group', { name: 'Dono de Itaú Black final 9876' }).getByRole('button', { name: 'Bruno' }).click()
   await page.getByLabel('Cartão de Itaú Black final 9876').selectOption({ label: 'Itaú' })
   await menu(page, 'Movimentações')
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
@@ -935,8 +935,8 @@ test('sincronizar banco: conta nova pede dono, importa sem repetir e marca a sus
   await expect(page.getByRole('status')).toContainText('0 movimentações novas, 2 conta(s) sem dono')
 
   await menu(page, 'Ajustes')
-  await page.getByLabel('Dono de Conta Itaú final 1234').selectOption({ label: 'Bruno' })
-  await page.getByLabel('Dono de Itaú Black final 9876').selectOption({ label: 'Bruno' })
+  await page.getByRole('group', { name: 'Dono de Conta Itaú final 1234' }).getByRole('button', { name: 'Bruno' }).click()
+  await page.getByRole('group', { name: 'Dono de Itaú Black final 9876' }).getByRole('button', { name: 'Bruno' }).click()
   await page.getByLabel('Cartão de Itaú Black final 9876').selectOption({ label: 'Itaú' })
 
   await menu(page, 'Movimentações')
@@ -1032,6 +1032,8 @@ test('sincronizar banco: pagamento de conta da casa marca a conta como paga e n�
     ],
   }
   await page.route('**/api/pluggy?**', (route) => route.fulfill({ json: feed }))
+  // já sincronizado: a primeira busca deste teste é a do botão
+  await page.evaluate(() => localStorage.setItem('gastos-ultima-sincronizacao', String(Date.now())))
   await page.reload()
 
   await menu(page, 'Movimentações')
@@ -1055,6 +1057,32 @@ test('sincronizar banco: pagamento de conta da casa marca a conta como paga e n�
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
   await expect(page.getByRole('status')).toHaveText(/^0 movimentações novas\.$/)
   expect(await stored()).toEqual({ imported: ['tx-loja'], rentPaid: true })
+})
+
+test('sincronizar banco: busca sozinho ao abrir o app e só de novo depois de 12 horas', async ({ page }) => {
+  let calls = 0
+  const feed = {
+    accounts: [{ id: 'conta-corrente', name: 'Conta Teste final 1111', kind: 'BANK', subtype: 'CHECKING_ACCOUNT', balance: 900 }],
+    transactions: [],
+    missingItems: 0,
+  }
+  await page.route('**/api/pluggy?**', (route) => {
+    calls++
+    return route.fulfill({ json: feed })
+  })
+  await menu(page, 'Movimentações')
+  await page.getByRole('button', { name: 'Sincronizar banco' }).click()
+  await menu(page, 'Ajustes')
+  await page.getByRole('group', { name: 'Dono de Conta Teste final 1111' }).getByRole('button', { name: 'Bruno' }).click()
+
+  // dentro do intervalo não busca de novo
+  await page.reload()
+  await expect(page.getByRole('group', { name: 'Dono de Conta Teste final 1111' })).toBeVisible()
+  expect(calls).toBe(1)
+
+  await page.evaluate(() => localStorage.setItem('gastos-ultima-sincronizacao', String(Date.now() - 13 * 60 * 60_000)))
+  await page.reload()
+  await expect.poll(() => calls).toBe(2)
 })
 
 test('sincronizar banco: avisa quando um id de item não existe na aplicação da Pluggy', async ({ page }) => {
@@ -1086,7 +1114,7 @@ test('movimentações: 10 por página, sem os cards de categoria e maiores gasto
   await menu(page, 'Movimentações')
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
   await menu(page, 'Ajustes')
-  await page.getByLabel('Dono de Conta Teste final 1111').selectOption({ label: 'Bruno' })
+  await page.getByRole('group', { name: 'Dono de Conta Teste final 1111' }).getByRole('button', { name: 'Bruno' }).click()
   await menu(page, 'Movimentações')
   await page.getByRole('button', { name: 'Sincronizar banco' }).click()
 

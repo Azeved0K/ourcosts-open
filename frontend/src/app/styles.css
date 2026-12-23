@@ -3194,14 +3194,135 @@ label {
 }
 
 /* Contas do banco (Ajustes) */
-.bank-account {
-  flex-wrap: wrap;
-  gap: 8px;
+.bank-accounts {
+  container-type: inline-size;
 }
-.bank-account-fields {
+.bank-accounts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bank-group {
+  margin-top: 18px;
+}
+.bank-head,
+.bank-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px 240px;
+  gap: 10px 16px;
+  align-items: center;
+}
+.bank-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.bank-head h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.bank-row {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.bank-row:first-child {
+  border-top: 0;
+}
+.bank-id {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.bank-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.bank-row.is-off .bank-icon,
+.bank-row.is-off .bank-name {
+  color: var(--muted);
+}
+.bank-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.owner-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--soft);
+}
+.owner-switch button {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.owner-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.bank-card-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+/* com as colunas, o cabeçalho já diz o que o seletor é */
+.bank-card-field > .muted {
+  display: none;
+}
+.bank-card-field select {
+  width: 100%;
+}
+.bank-card-field select.is-missing {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.bank-warning {
+  font-size: 12px;
+  color: var(--amber);
+}
+@container (max-width: 720px) {
+  .bank-head,
+  .bank-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bank-head > span {
+    display: none;
+  }
+  .bank-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .owner-switch button {
+    height: 38px;
+  }
+  .bank-card-field > .muted {
+    display: block;
+  }
 }
 
 /* ===== Movimento (receitas do transitions.dev) ===== */

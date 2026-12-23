@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Cell } from '../movements/Entries'
+import BankAccountsCard from './BankAccountsCard'
 import Icon from '../../shared/icons'
 import {
   CATEGORIES,
@@ -411,57 +412,6 @@ function CategoriesCard({ data, actions }: { data: Data; actions: SettingsAction
           {error}
         </p>
       )}
-    </section>
-  )
-}
-
-/** De quem é cada conta lida do banco e, no cartão, a qual cartão do painel as compras vão. */
-function BankAccountsCard({ data, actions }: { data: Data; actions: SettingsActions }) {
-  return (
-    <section className="card">
-      <h2>Contas do banco</h2>
-      <p className="muted small">Só as contas com dono entram na sincronização. A conta corrente também atualiza o saldo de quem é dono.</p>
-      <ul className="list">
-        {data.bankAccounts.map((account) => {
-          const cards = data.cards.filter((c) => c.person === account.person)
-          return (
-            <li key={account.id} className="bank-account">
-              <span className="name">
-                {account.name}
-                <small className="tag">{account.kind === 'CREDIT' ? 'Cartão' : 'Conta'}</small>
-              </span>
-              <span className="bank-account-fields">
-                <select
-                  aria-label={`Dono de ${account.name}`}
-                  value={account.person ?? ''}
-                  onChange={(e) => actions.updateBankAccount({ ...account, person: e.target.value || null, card_id: null })}
-                >
-                  <option value="">Não importar</option>
-                  {data.people.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                {account.kind === 'CREDIT' && account.person && (
-                  <select
-                    aria-label={`Cartão de ${account.name}`}
-                    value={account.card_id ?? ''}
-                    onChange={(e) => actions.updateBankAccount({ ...account, card_id: e.target.value || null })}
-                  >
-                    <option value="">Sem cartão definido</option>
-                    {cards.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
     </section>
   )
 }

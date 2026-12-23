@@ -55,6 +55,7 @@ import Entries from '../features/movements/Entries'
 import Goals from '../features/goals/Goals'
 import { GOAL_NAME_MAX_CHARS, nextGoalSort, sameGoalName } from '../features/goals/Goals'
 import { pathOfView, viewFromPath, type View } from './routes'
+import { markBankSynced, useAutoBankSync } from './useAutoBankSync'
 
 const NAV_ITEMS: { view: View; icon: IconName; label: string }[] = [
   { view: 'home', icon: 'compass', label: 'Início' },
@@ -216,6 +217,13 @@ export default function App() {
   const pendingWrites = useRef(0)
   const writeCount = useRef(0)
   const reloadAfterWrites = useRef(false)
+
+  // a busca no banco demora: o que ela grava parte dos dados de quando a resposta chega
+  const latestData = useRef(data)
+  useEffect(() => {
+    latestData.current = data
+  }, [data])
+  const runningSync = useRef<Promise<string> | null>(null)
 
   const reload = useCallback(async function loadFresh(): Promise<void> {
     if (pendingWrites.current > 0) {
@@ -614,10 +622,12 @@ export default function App() {
   }
 
   /** Busca no banco e grava as contas novas, as movimentações e o saldo; devolve o resumo para a tela. */
-  async function syncBank(): Promise<string> {
-    if (!data) return ''
-    const feed = await fetchBankFeed(data)
-    const plan = planBankImport(data, feed)
+  async function importFromBank(): Promise<string> {
+    if (!latestData.current) return ''
+    const feed = await fetchBankFeed(latestData.current)
+    const current = latestData.current
+    if (!current) return ''
+    const plan = planBankImport(current, feed)
     const ops: Op[] = []
     if (plan.newAccounts.length > 0) ops.push({ type: 'upsertBankAccounts', accounts: plan.newAccounts })
     if (plan.transactions.length > 0 || plan.settled.length > 0) {
@@ -628,11 +638,11 @@ export default function App() {
     const settled = new Map(plan.settled.map((t) => [t.id, t]))
     const paidHouse = new Map(plan.paidHouse.map((h) => [`${h.bill_id}:${h.month}`, h]))
     apply(ops, {
-      ...data,
-      bankAccounts: [...data.bankAccounts, ...plan.newAccounts],
-      transactions: [...plan.transactions, ...data.transactions.map((t) => settled.get(t.id) ?? t)],
-      houseAmounts: data.houseAmounts.map((h) => paidHouse.get(`${h.bill_id}:${h.month}`) ?? h),
-      balances: [...data.balances, ...plan.balances],
+      ...current,
+      bankAccounts: [...current.bankAccounts, ...plan.newAccounts],
+      transactions: [...plan.transactions, ...current.transactions.map((t) => settled.get(t.id) ?? t)],
+      houseAmounts: current.houseAmounts.map((h) => paidHouse.get(`${h.bill_id}:${h.month}`) ?? h),
+      balances: [...current.balances, ...plan.balances],
     })
     const suspects = plan.transactions.filter((t) => t.duplicate_hint).length
     const parts = [plan.transactions.length === 1 ? '1 movimentação nova' : `${plan.transactions.length} movimentações novas`]
@@ -644,6 +654,19 @@ export default function App() {
     if (plan.unmappedAccounts > 0) parts.push(`${plan.unmappedAccounts} conta(s) sem dono: escolha em Ajustes`)
     if (feed.missingItems > 0) parts.push(`${feed.missingItems} banco(s) não encontrado(s) na Pluggy: confira os PLUGGY_ITEM_IDS`)
     return `${parts.join(', ')}.`
+  }
+
+  /** O botão e a sincronização automática dividem a mesma busca, para não importar em dobro. */
+  function syncBank(): Promise<string> {
+    runningSync.current ??= importFromBank()
+      .then((summary) => {
+        markBankSynced()
+        return summary
+      })
+      .finally(() => {
+        runningSync.current = null
+      })
+    return runningSync.current
   }
 
   function updateBankAccount(account: BankAccount) {
@@ -773,6 +796,8 @@ export default function App() {
       </button>
     </div>
   )
+
+  useAutoBankSync(data, syncBank, setError)
 
   if (!authReady) return <div className="center muted">Carregando…</div>
   if (!email) return <Login themeToggle={themeToggle} />
